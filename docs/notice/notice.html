@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pikou Rédaction : notice d'utilisation</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  :root { --accent: #c2410c; --soft: #fdecdf; --ink: #2b2622; --muted: #6f665f; --line: #e7e0d7; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.5 Inter, "Helvetica Neue", Arial, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 4pt; line-height: 1.1; }
+  h2 { font-size: 15pt; margin: 0 0 8pt; padding-top: 2pt; display: flex; align-items: center; gap: 10pt; }
+  h2 .n { background: var(--accent); color: #fff; border-radius: 50%; width: 22pt; height: 22pt; display: inline-grid; place-items: center; font-size: 11pt; flex: none; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+  p { margin: 0 0 6pt; }
+  section { margin-bottom: 16pt; }
+  .shot, .row, tr, .tip, .warn, ol, ul { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  .page-break { break-before: page; }
+  .cover { display: flex; gap: 18pt; align-items: center; border-bottom: 2px solid var(--accent); padding-bottom: 14pt; margin-bottom: 16pt; }
+  .cover img { width: 78pt; height: 78pt; }
+  .cover p { color: var(--muted); font-size: 12pt; margin: 0; }
+  .shot { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 6pt; margin: 6pt 0 8pt; }
+  .row { display: flex; gap: 14pt; align-items: flex-start; }
+  .row > div { flex: 1; }
+  .tip { background: var(--soft); border-left: 3pt solid var(--accent); padding: 7pt 10pt; border-radius: 4pt; margin: 8pt 0; }
+  .warn { background: #fff6d6; border-left: 3pt solid #c99a06; padding: 7pt 10pt; border-radius: 4pt; margin: 8pt 0; }
+  ol, ul { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
+  td, th { border: 1px solid var(--line); padding: 5pt 7pt; text-align: left; vertical-align: top; }
+  th { background: #f7f2ec; }
+  .key { display: inline-block; border: 1px solid #cfc6bc; border-bottom-width: 2px; border-radius: 4pt; padding: 0 5pt; font-size: 9pt; background: #fff; white-space: nowrap; }
+  .btn { display: inline-block; background: var(--accent); color: #fff; border-radius: 4pt; padding: 0 6pt; font-weight: 600; white-space: nowrap; }
+  .small { font-size: 9pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <img src="logo.png" alt="">
+  <div>
+    <h1>Pikou Rédaction</h1>
+    <p>Notice d'utilisation pour écrire et envoyer vos articles à pikoupanez.info</p>
+  </div>
+</div>
+
+<p>Pikou Rédaction vous permet d'écrire un article sur votre ordinateur, sans passer par WordPress. Quand vous cliquez sur <span class="btn">Envoyer en brouillon</span>, l'article arrive sur le site <b>en brouillon</b> : l'équipe le relit puis le publie. <b>Rien n'est publié par l'application.</b></p>
+
+<section>
+  <h2><span class="n">1</span> Avant de commencer</h2>
+  <p>Il vous faut deux choses :</p>
+  <ul>
+    <li>votre <b>identifiant</b> sur le site (celui que vous utilisez pour vous connecter à WordPress) ;</li>
+    <li>un <b>mot de passe d'application</b>. C'est un mot de passe spécial, réservé à Pikou Rédaction. Ce n'est pas votre mot de passe habituel.</li>
+  </ul>
+  <h3>Obtenir votre mot de passe d'application (une seule fois)</h3>
+  <ol>
+    <li>Connectez-vous au site comme d'habitude, puis cliquez sur votre nom en haut à droite et choisissez <b>Modifier le profil</b>.</li>
+    <li>Descendez tout en bas jusqu'à <b>Mots de passe d'application</b>.</li>
+    <li>Dans la case, tapez <b>Pikou Rédaction</b>, puis cliquez sur <b>Ajouter un nouveau mot de passe d'application</b>.</li>
+    <li>Un mot de passe de 24 lettres s'affiche, par groupes de quatre. <b>Copiez-le</b> : il ne sera plus jamais affiché.</li>
+  </ol>
+  <div class="tip">Vous n'y arrivez pas ? Demandez à l'administrateur du site : il peut créer ce mot de passe pour vous.</div>
+</section>
+
+<section>
+  <h2><span class="n">2</span> Installer l'application</h2>
+  <div class="row">
+    <div>
+      <h3>Sur Mac</h3>
+      <ol>
+        <li>Double-cliquez sur le fichier <b>.zip</b> reçu : l'application <b>Pikou Rédaction</b> apparaît.</li>
+        <li>Glissez-la dans le dossier <b>Applications</b>.</li>
+        <li>Au premier lancement, le Mac affiche un message de sécurité. Fermez-le, ouvrez <b>Réglages Système › Confidentialité et sécurité</b>, descendez et cliquez sur <b>Ouvrir quand même</b>.</li>
+      </ol>
+      <p class="small">Cette étape n'est nécessaire qu'une fois.</p>
+    </div>
+    <div>
+      <h3>Sur Windows</h3>
+      <ol>
+        <li>Double-cliquez sur <b>Pikou-Redaction-…-installation.exe</b>.</li>
+        <li>Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>.</li>
+        <li>Suivez les étapes. Un raccourci <b>Pikou Rédaction</b> est créé sur le Bureau et dans le menu Démarrer.</li>
+      </ol>
+      <p class="small">Aucun droit d'administrateur n'est demandé.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">3</span> Se connecter</h2>
+  <div class="row">
+    <div style="flex: 1.15"><img class="shot" src="aide-mdp.png" alt=""></div>
+    <div>
+      <ol>
+        <li>Tapez votre <b>identifiant</b>.</li>
+        <li>Collez votre <b>mot de passe d'application</b> (<span class="key">⌘ V</span> sur Mac, <span class="key">Ctrl V</span> sur Windows). Les espaces ne gênent pas.</li>
+        <li>Laissez cochée <b>Se souvenir de moi</b> si l'ordinateur est le vôtre : la prochaine fois, il suffira de cliquer sur <b>Se connecter</b>.</li>
+        <li>Cliquez sur <span class="btn">Se connecter</span>.</li>
+      </ol>
+      <div class="tip">« Qu'est-ce qu'un mot de passe d'application ? », en bas de la fenêtre, rappelle comment l'obtenir et ouvre votre profil sur le site.</div>
+      <p class="small">Le mot de passe est rangé dans le trousseau sécurisé de l'ordinateur, jamais en clair.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">4</span> Écrire l'article</h2>
+  <img class="shot" src="redaction.png" alt="" style="max-width: 88%">
+  <p>Tapez le <b>titre</b> tout en haut, puis votre texte dans la grande zone en dessous. Votre texte est <b>gardé sur l'ordinateur au fur et à mesure</b> : si vous fermez l'application, vous le retrouverez en revenant.</p>
+</section>
+
+<section>
+  <h3>La barre de mise en forme</h3>
+  <img class="shot" src="barre.png" alt="" style="max-width: 85%">
+  <table>
+    <tr><th style="width: 30%">Bouton</th><th>À quoi il sert</th></tr>
+    <tr><td><b>Texte normal / Titre 2 à 6</b></td><td>Placez le curseur dans une ligne et choisissez son type. <b>Titre 2</b> pour les grands intertitres, <b>Titre 3</b> pour les sous-parties. Le titre de l'article, lui, se tape tout en haut.</td></tr>
+    <tr><td><b>G</b> (gras) <span class="key">⌘ B</span> / <span class="key">Ctrl B</span></td><td>Sélectionnez des mots puis cliquez.</td></tr>
+    <tr><td><i>I</i> (italique) <span class="key">⌘ I</span> / <span class="key">Ctrl I</span></td><td>Sélectionnez des mots puis cliquez.</td></tr>
+    <tr><td><b>Lien</b> <span class="key">⌘ K</span> / <span class="key">Ctrl K</span></td><td>Sélectionnez les mots, cliquez sur <b>Lien</b>, collez l'adresse de la page (https://…) puis <b>Valider</b>. Pour enlever un lien, cliquez dedans puis <b>Lien › Retirer le lien</b>.</td></tr>
+    <tr><td><b>• Liste</b> et <b>1. Liste</b></td><td>Liste à puces ou numérotée. Appuyez deux fois sur Entrée pour en sortir.</td></tr>
+    <tr><td><b>Image</b></td><td>Ajoute une photo à l'endroit du curseur (voir plus bas).</td></tr>
+    <tr><td><b>↶ ↷</b></td><td>Annuler ou rétablir la dernière modification.</td></tr>
+  </table>
+  <div class="tip"><b>Vous écrivez dans Word ou Google Docs ?</b> Copiez votre texte et collez-le dans l'application. Les titres, le gras, l'italique, les liens et les listes sont gardés ; les polices et couleurs sont retirées pour respecter le style du site.</div>
+</section>
+
+<section>
+  <h2><span class="n">5</span> Ajouter des photos</h2>
+  <div class="row">
+    <div>
+      <p>Trois façons d'ajouter une photo dans l'article :</p>
+      <ul>
+        <li>cliquer sur <b>Image</b> dans la barre et choisir le fichier ;</li>
+        <li><b>glisser</b> la photo depuis un dossier jusque dans le texte ;</li>
+        <li><b>coller</b> une image copiée.</li>
+      </ul>
+      <p>La photo part aussitôt dans la médiathèque du site ; attendez la fin de l'envoi avant d'envoyer l'article. Les très grandes photos sont réduites automatiquement.</p>
+      <p>Sous chaque photo, cliquez sur <b>Légende (facultatif)</b> pour écrire une légende. Le bouton <b>Retirer</b> enlève la photo de l'article.</p>
+      <h3>L'image mise en avant</h3>
+      <p>C'est l'image qui illustre l'article en tête de page et sur la page d'accueil. Deux façons de la choisir :</p>
+      <ul>
+        <li>le bouton <b>★ À la une</b> sur une photo déjà dans l'article ;</li>
+        <li>la carte <b>Image mise en avant › Choisir une image</b>, dans la colonne de droite.</li>
+      </ul>
+    </div>
+    <div style="flex: .72"><img class="shot" src="colonne.png" alt=""></div>
+  </div>
+
+  <h2 style="margin-top: 10pt"><span class="n">6</span> Choisir les catégories</h2>
+  <p>Dans la colonne de droite, cochez une ou plusieurs catégories. La case <b>Rechercher</b> filtre la liste, et la ligne <b>Choisies</b> rappelle votre sélection. La liste est mise à jour à chaque connexion : une catégorie créée sur le site apparaît à la connexion suivante.</p>
+</section>
+
+<section>
+  <h2><span class="n">7</span> Envoyer l'article</h2>
+  <div class="row">
+    <div>
+      <ol>
+        <li>Cliquez sur <span class="btn">Envoyer en brouillon</span>.</li>
+        <li>Le message <b>« Brouillon enregistré sur le site »</b> s'affiche en vert : c'est fait.</li>
+        <li>Vous pouvez continuer à corriger : le bouton devient <b>Mettre à jour le brouillon</b> et remplace la version envoyée.</li>
+      </ol>
+      <p><b>Voir le brouillon dans WordPress</b> ouvre l'article sur le site dans votre navigateur.</p>
+      <p>Pour écrire un autre article, cliquez sur <b>Nouvel article</b> en haut à droite. L'article précédent reste sur le site.</p>
+    </div>
+    <div style="flex: .6"><img class="shot" src="envoye.png" alt="" style="max-width: 80%"></div>
+  </div>
+  <div class="warn">Une fois l'article <b>publié</b> par l'équipe, l'application ne peut plus le modifier (c'est voulu, pour ne pas écraser la version en ligne). Pour une correction, prévenez l'équipe ou commencez un <b>Nouvel article</b>.</div>
+</section>
+
+<section>
+  <h2><span class="n">8</span> En cas de souci</h2>
+  <table>
+    <tr><th style="width: 38%">Message</th><th>Que faire</th></tr>
+    <tr><td>Identifiant ou mot de passe d'application incorrect</td><td>Vérifiez l'identifiant. Recollez le mot de passe d'application (pas votre mot de passe habituel). S'il a été supprimé, créez-en un nouveau (étape 1).</td></tr>
+    <tr><td>Impossible de joindre le site</td><td>Vérifiez la connexion Internet, puis réessayez.</td></tr>
+    <tr><td>Votre compte n'a pas le droit d'envoyer des images</td><td>Demandez à l'administrateur de vous donner le rôle <b>Auteur</b>.</td></tr>
+    <tr><td>Cet article n'est plus un brouillon sur le site</td><td>L'article a déjà été publié. Voir l'encadré ci-dessus.</td></tr>
+    <tr><td>Image non envoyée</td><td>La photo est peut-être trop lourde ou dans un format inhabituel. Essayez une photo JPEG ou PNG.</td></tr>
+  </table>
+  <p>Vous changez d'ordinateur ou vous le perdez ? Dans votre profil sur le site, supprimez le mot de passe d'application « Pikou Rédaction » : l'ancien ordinateur ne pourra plus rien envoyer.</p>
+  <p class="small" style="margin-top: 14pt">Pikou Rédaction, version 0.2.1. Pour toute question, contactez l'administrateur de pikoupanez.info.</p>
+</section>
+
+</body>
+</html>

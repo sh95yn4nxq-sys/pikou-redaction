@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: http://localhost:* http://127.0.0.1:* data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Pikou Rédaction</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===================== Connexion ===================== -->
+<main id="login-screen" class="screen">
+  <form id="login-form" class="card login-card" autocomplete="off" novalidate>
+    <div class="brand">
+      <img class="logo" src="logo.png" alt="">
+      <div>
+        <h1>Pikou Rédaction</h1>
+        <p class="muted">Écrivez vos articles, ils arrivent en brouillon sur le site.</p>
+      </div>
+    </div>
+
+    <label for="f-user">Votre identifiant WordPress</label>
+    <input id="f-user" name="username" type="text" required autocapitalize="off" spellcheck="false">
+
+    <label for="f-pass">Votre mot de passe d'application</label>
+    <input id="f-pass" name="password" type="password" spellcheck="false" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx">
+    <p id="saved-pass-note" class="hint" hidden>Mot de passe enregistré sur cet ordinateur. Laissez vide pour l'utiliser.</p>
+
+    <label class="check"><input id="f-remember" type="checkbox" checked> Se souvenir de moi sur cet ordinateur</label>
+
+    <details class="advanced">
+      <summary>Adresse du site</summary>
+      <input id="f-site" name="site" type="url" spellcheck="false">
+    </details>
+
+    <p id="login-error" class="error" role="alert" hidden></p>
+    <button id="login-btn" class="primary big" type="submit">Se connecter</button>
+
+    <details class="help">
+      <summary>Qu'est-ce qu'un mot de passe d'application ?</summary>
+      <p>C'est un mot de passe spécial, différent de celui que vous utilisez sur le site. Il ne sert qu'à cette application et peut être supprimé à tout moment.</p>
+      <ol>
+        <li>Connectez-vous au site comme d'habitude.</li>
+        <li>Allez dans <b>Profil</b>, tout en bas, rubrique <b>Mots de passe d'application</b>.</li>
+        <li>Tapez « Pikou Rédaction » puis cliquez sur <b>Ajouter</b>.</li>
+        <li>Copiez le mot de passe affiché et collez-le ici.</li>
+      </ol>
+      <button type="button" id="open-profile" class="link">Ouvrir ma page Profil sur le site</button>
+    </details>
+  </form>
+</main>
+
+<!-- ===================== Rédaction ===================== -->
+<div id="editor-screen" class="screen" hidden>
+  <header class="topbar">
+    <div class="brand small">
+      <img class="logo" src="logo.png" alt="">
+      <span id="site-name">pikoupanez.info</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="user-name" class="muted"></span>
+      <button id="new-btn" type="button">Nouvel article</button>
+      <button id="logout-btn" type="button" class="ghost">Se déconnecter</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="writing">
+      <input id="title" class="title-input" type="text" placeholder="Titre de l'article" aria-label="Titre de l'article" spellcheck="true">
+
+      <div class="toolbar" role="toolbar" aria-label="Mise en forme">
+        <select id="block-type" aria-label="Type de texte" title="Type de texte">
+          <option value="p">Texte normal</option>
+          <option value="h2">Titre 2 (grand)</option>
+          <option value="h3">Titre 3</option>
+          <option value="h4">Titre 4</option>
+          <option value="h5">Titre 5</option>
+          <option value="h6">Titre 6 (petit)</option>
+        </select>
+        <span class="sep"></span>
+        <button type="button" data-cmd="bold" title="Gras (⌘B / Ctrl+B)" aria-label="Gras"><b>G</b></button>
+        <button type="button" data-cmd="italic" title="Italique (⌘I / Ctrl+I)" aria-label="Italique"><i>I</i></button>
+        <button type="button" id="link-btn" title="Lien (⌘K / Ctrl+K)" aria-label="Lien">🔗 Lien</button>
+        <span class="sep"></span>
+        <button type="button" data-cmd="insertUnorderedList" title="Liste à puces" aria-label="Liste à puces">• Liste</button>
+        <button type="button" data-cmd="insertOrderedList" title="Liste numérotée" aria-label="Liste numérotée">1. Liste</button>
+        <span class="sep"></span>
+        <button type="button" id="image-btn" title="Ajouter une image" aria-label="Ajouter une image">🖼 Image</button>
+        <input id="image-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif" multiple hidden>
+        <span class="spacer"></span>
+        <button type="button" data-cmd="undo" title="Annuler" aria-label="Annuler">↶</button>
+        <button type="button" data-cmd="redo" title="Rétablir" aria-label="Rétablir">↷</button>
+      </div>
+
+      <div id="content" class="content" contenteditable="true" spellcheck="true" aria-label="Contenu de l'article" data-placeholder="Écrivez votre article ici… Vous pouvez aussi coller un texte depuis Word ou Google Docs, ou glisser des photos."></div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <h2>Envoi</h2>
+        <p id="draft-status" class="status">Pas encore envoyé sur le site.</p>
+        <p id="local-status" class="hint">Votre texte est gardé sur cet ordinateur au fur et à mesure.</p>
+        <p id="save-error" class="error" role="alert" hidden></p>
+        <button id="save-btn" class="primary big" type="button">Envoyer en brouillon</button>
+        <button id="open-wp" class="link" type="button" hidden>Voir le brouillon dans WordPress</button>
+        <p class="hint">L'article n'est jamais publié par l'application : il arrive en <b>brouillon</b>, l'équipe du site le relit et le publie.</p>
+      </div>
+      <div class="card">
+        <h2>Image mise en avant</h2>
+        <div id="featured-box" class="featured-box">
+          <img id="featured-img" alt="" hidden>
+          <p id="featured-empty" class="hint">L'image qui apparaît en tête de l'article et sur la page d'accueil.</p>
+        </div>
+        <div class="featured-actions">
+          <button id="featured-btn" type="button">Choisir une image</button>
+          <button id="featured-remove" type="button" class="ghost" hidden>Retirer</button>
+        </div>
+        <input id="featured-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif" hidden>
+        <p class="hint">Astuce : le bouton « À la une » sur une image de l'article la choisit aussi.</p>
+      </div>
+      <div class="card">
+        <h2>Catégories</h2>
+        <input id="cat-filter" type="search" placeholder="Rechercher…" aria-label="Rechercher une catégorie">
+        <p id="cat-chosen" class="chosen"></p>
+        <div id="cat-list" class="cat-list"></div>
+        <p class="hint" id="cat-hint">Liste à jour au moment de la connexion.</p>
+      </div>
+
+    </aside>
+  </div>
+</div>
+
+<!-- Fenêtre « lien » -->
+<dialog id="link-dialog">
+  <form method="dialog" id="link-form">
+    <h2>Ajouter un lien</h2>
+    <label for="link-url">Adresse de la page</label>
+    <input id="link-url" type="text" placeholder="https://…" spellcheck="false">
+    <p id="link-error" class="error" hidden>L'adresse doit commencer par https://, http:// ou mailto:</p>
+    <div class="dialog-actions">
+      <button type="button" id="link-remove" class="ghost">Retirer le lien</button>
+      <span class="spacer"></span>
+      <button value="cancel" type="button" id="link-cancel">Annuler</button>
+      <button value="ok" class="primary" id="link-ok">Valider</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Confirmation -->
+<dialog id="confirm-dialog">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button value="cancel">Annuler</button>
+      <button value="ok" class="primary" id="confirm-ok">Continuer</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="gutenberg.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

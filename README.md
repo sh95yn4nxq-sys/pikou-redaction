@@ -1,0 +1,142 @@
+# Pikou Rédaction (version 0.2.1)
+
+Petite application de bureau pour que les autrices de **pikoupanez.info** écrivent leurs articles
+sans passer par l'interface de WordPress. L'article arrive **en brouillon** sur le site ; l'équipe le relit
+et le publie depuis WordPress. L'application ne peut pas publier.
+
+## Ce que fait l'application
+
+- **Connexion** au site avec l'identifiant WordPress et un *mot de passe d'application*.
+  « Se souvenir de moi » garde le mot de passe chiffré dans le trousseau de l'ordinateur (Trousseau macOS, DPAPI sous Windows).
+- **Rédaction** : un champ *Titre* et un champ *Contenu* avec Texte normal, Titre 2 à Titre 6, **gras**, *italique*,
+  liens, listes à puces ou numérotées, annuler / rétablir. Correcteur orthographique français.
+- **Collage depuis Word, Google Docs ou une page web** : la mise en forme utile est gardée (titres, gras, italique, liens, listes),
+  le reste (polices, couleurs, styles cachés) est retiré.
+- **Catégories** : la liste est rechargée depuis le site à chaque connexion (toutes les pages, sous-catégories indentées, recherche).
+- **Images** : bouton *Image*, glisser-déposer ou coller. Chaque image est envoyée **tout de suite** dans la médiathèque WordPress
+  (les très grandes photos JPEG sont ramenées à 2560 px). Une légende peut être ajoutée sous l'image.
+- **Image mise en avant** : choisie depuis l'ordinateur (carte « Image mise en avant ») ou avec le bouton « ★ À la une »
+  d'une image déjà dans l'article. Elle est envoyée dans la médiathèque et rattachée au brouillon.
+- **Envoi en brouillon** : crée l'article en brouillon, puis le met à jour aux envois suivants. Si l'article a été publié
+  ou programmé entre-temps, l'application refuse de l'écraser.
+- **Sauvegarde locale** : le texte est gardé sur l'ordinateur au fil de la frappe et retrouvé au prochain lancement.
+- **Lien « Voir le brouillon dans WordPress »** pour ouvrir l'article dans l'éditeur du site.
+
+Le contenu est envoyé au format **blocs Gutenberg** : `wp:paragraph`, `wp:heading` (niveaux 2 à 6),
+`wp:list` / `wp:list-item`, `wp:image` (avec l'identifiant de la médiathèque, taille « large »).
+L'article s'ouvre donc dans l'éditeur de blocs sans « bloc classique » à convertir.
+
+## Pourquoi l'API REST et les mots de passe d'application plutôt que wp-admin
+
+L'application ne remplit pas les pages de `wp-admin` à la place de l'autrice : elle parle à l'**API REST**
+officielle de WordPress (`/wp-json/wp/v2/...`), avec un **mot de passe d'application**.
+
+- **Solide** : l'API est stable d'une version à l'autre. Les écrans de wp-admin et de Gutenberg changent souvent ;
+  une app qui « clique » dedans casserait à chaque mise à jour de WordPress, d'un thème ou d'une extension.
+- **Plus sûr** : le vrai mot de passe de l'autrice n'est jamais saisi ni gardé par l'app. Le mot de passe d'application
+  ne sert qu'à elle, ne permet pas de se connecter à wp-admin, et se **révoque en un clic** depuis le profil
+  (ordinateur perdu, autrice qui part…).
+- **Compatible avec la double authentification, les captchas et les extensions de sécurité** qui bloqueraient une connexion automatisée à wp-login.php.
+- **Les droits WordPress s'appliquent** : l'app ne peut faire que ce que le rôle de l'autrice permet.
+- **Disponible sans extension** : les mots de passe d'application sont intégrés à WordPress depuis la version 5.6.
+
+### Créer un mot de passe d'application (à faire une fois par autrice)
+
+1. Se connecter au site normalement, aller dans **Profil**.
+2. En bas, rubrique **Mots de passe d'application** : taper « Pikou Rédaction », cliquer **Ajouter**.
+3. Copier le mot de passe affiché (24 caractères, les espaces ne comptent pas) et le coller dans l'app.
+
+L'administrateur peut aussi en créer un pour chaque autrice depuis *Comptes > Modifier*.
+
+## Ce qu'il faut vérifier côté site
+
+| Point | Pourquoi |
+|---|---|
+| Le site est en **HTTPS** | Obligatoire : l'app refuse de se connecter en http. |
+| Les **mots de passe d'application** ne sont pas désactivés | Certaines extensions de sécurité (Wordfence, Solid Security, etc.) les coupent. |
+| L'**API REST** n'est pas bloquée pour les utilisateurs connectés | Certaines extensions « désactiver l'API REST » la bloquent. |
+| L'en-tête `Authorization` arrive jusqu'à PHP | Sur certains hébergements Apache/CGI, il faut ajouter dans `.htaccess` : `SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1` |
+| Rôle des autrices : **Auteur** | Le rôle *Contributeur* peut écrire des brouillons mais **pas envoyer d'images**. Le rôle *Auteur* peut aussi publier ses propres articles dans wp-admin, mais l'app, elle, n'envoie que des brouillons. |
+
+Message « Identifiant ou mot de passe d'application incorrect » alors que tout est juste : c'est presque toujours
+l'en-tête `Authorization` ou une extension de sécurité.
+
+## Installer
+
+La notice illustrée pour les autrices est dans `Pikou-Redaction-notice.pdf`.
+
+**Windows** : lancer `Pikou-Redaction-0.2.1-Windows-x64-installation.exe` (si SmartScreen s'affiche : *Informations complémentaires › Exécuter quand même*). Une version sans installation est aussi fournie (`…-Windows-x64-portable.zip`, lancer `pikou-redaction.exe`).
+
+**Mac (Intel ou Apple Silicon)** :
+
+1. Décompresser `Pikou-Redaction-0.2.1-mac-universel.zip`, glisser **Pikou Rédaction** dans *Applications*.
+2. Premier lancement : l'app n'est pas encore signée par un compte développeur Apple, macOS la bloque.
+   Ouvrir **Réglages Système > Confidentialité et sécurité**, en bas : **Ouvrir quand même** à côté de « Pikou Rédaction ».
+   (Autre possibilité dans le Terminal : `xattr -dr com.apple.quarantine "/Applications/Pikou Rédaction.app"`.)
+3. Les lancements suivants se font normalement.
+
+Pour distribuer l'app aux autrices sans cette étape, il faudra la signer et la faire « notariser » avec un compte
+Apple Developer (99 €/an). Voir plus bas.
+
+## Pour les développeurs
+
+Prérequis : Node.js 20 ou plus.
+
+```bash
+npm install
+npm start                  # lance l'app
+npm test                   # tests (conversion Gutenberg + dialogue avec WordPress)
+npm run mock               # faux WordPress local sur http://localhost:8787
+```
+
+Avec le faux WordPress : dans l'app, ouvrir « Adresse du site » et mettre `http://localhost:8787`,
+identifiant `autrice`, mot de passe `abcd efgh ijkl mnop qrst uvwx` (ou `contributrice` / `zzzz zzzz zzzz zzzz zzzz zzzz`
+pour tester un compte sans droit d'envoi d'images). Aucun appel n'est fait au vrai site.
+
+Test de bout en bout (pilote l'app et vérifie le brouillon reçu) : `node test/e2e.js chemin/photo.jpg`
+(nécessite Playwright ; sous Linux sans écran, préfixer par `xvfb-run`).
+
+### Construire
+
+```bash
+npm run build:mac-arm64      # Mac Apple Silicon
+npm run build:mac-x64        # Mac Intel
+npm run build:mac-universal  # Mac universel (Intel + Apple Silicon), via scripts/universal.js
+npm run build:win-x64        # Windows x64 (dossier prêt à lancer)
+```
+
+Le résultat est dans `dist/`. Sous Linux, la version universelle demande `lipo` dans le PATH (`llvm-lipo` convient).
+
+Installateur Windows (installation par utilisateur, sans droits administrateur, raccourcis Bureau et menu Démarrer,
+désinstallation depuis les Paramètres) : avec NSIS (`makensis`),
+
+```bash
+makensis -DVERSION=0.2.1 -DSRC=<dossier dist/…-win32-x64> -DOUT=Pikou-Redaction-installation.exe \
+         -DICON=build/icon.ico scripts/installer-windows.nsi
+```
+
+Signature :
+- **Mac** : la version de test est signée « ad hoc » (sans identité). Pour distribuer sans l'étape « Ouvrir quand même » :
+  certificat *Developer ID Application* (compte Apple Developer, 99 €/an), puis signature et notarisation (`osxSign` et `osxNotarize` de `@electron/packager`).
+- **Windows** : sans certificat de signature de code, SmartScreen affiche « Windows a protégé votre ordinateur » au premier lancement.
+
+### Organisation du code
+
+```
+src/main.js             fenêtre, menus en français, échanges avec l'interface, mot de passe chiffré
+src/preload.js          les seules fonctions accessibles à l'interface
+src/wp-client.js        dialogue avec l'API REST (connexion, catégories, médias, brouillons)
+src/renderer/           interface (HTML/CSS/JS sans framework)
+src/renderer/gutenberg.js  conversion du contenu en blocs Gutenberg (testée)
+test/                   tests et faux WordPress
+scripts/build.js        construction par plateforme
+scripts/universal.js    fusion Intel + Apple Silicon
+scripts/installer-windows.nsi  installateur Windows
+```
+
+Choix d'Electron plutôt que Tauri : une seule base de code pour Mac Apple Silicon, Mac Intel et Windows,
+le même moteur d'affichage (Chromium) partout, donc un éditeur qui se comporte pareil sur les trois,
+et une construction possible sans compiler de Rust. Contrepartie : l'app pèse environ 100 Mo.
+
+Sécurité : isolation de contexte, bac à sable, pas d'accès Node dans l'interface, politique de sécurité du contenu stricte,
+liens ouverts dans le navigateur, le statut `draft` est imposé dans `wp-client.js`.

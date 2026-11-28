@@ -1,0 +1,178 @@
+'use strict';
+const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { WpClient, WpError, normalizeSiteUrl } = require('./wp-client');
+
+const DEFAULT_SITE = 'https://pikoupanez.info';
+const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
+
+let win = null;
+let client = null; // session WordPress en cours (en mémoire seulement)
+
+/* ---------- Réglages enregistrés (adresse, identifiant, mot de passe chiffré) ---------- */
+
+function settingsPath() { return path.join(app.getPath('userData'), 'reglages.json'); }
+
+function readSettings() {
+  try { return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')); } catch { return {}; }
+}
+function writeSettings(s) {
+  fs.mkdirSync(path.dirname(settingsPath()), { recursive: true });
+  fs.writeFileSync(settingsPath(), JSON.stringify(s, null, 2), { mode: 0o600 });
+}
+
+function savedPassword(s) {
+  if (!s.passwordEnc || !safeStorage.isEncryptionAvailable()) return '';
+  try { return safeStorage.decryptString(Buffer.from(s.passwordEnc, 'base64')); } catch { return ''; }
+}
+
+/* ---------- Fenêtre ---------- */
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1100,
+    height: 800,
+    minWidth: 760,
+    minHeight: 560,
+    title: 'Pikou Rédaction',
+    backgroundColor: '#faf7f2',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true
+    }
+  });
+  win.webContents.session.setSpellCheckerLanguages?.(['fr']);
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+
+  // Les liens s'ouvrent dans le navigateur, jamais dans l'app.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('file://')) { e.preventDefault(); }
+  });
+
+  // Menu contextuel : correcteur orthographique + copier/coller
+  win.webContents.on('context-menu', (_e, params) => {
+    const items = [];
+    for (const s of params.dictionarySuggestions || []) {
+      items.push({ label: s, click: () => win.webContents.replaceMisspelling(s) });
+    }
+    if (params.misspelledWord) {
+      items.push({ label: 'Ajouter au dictionnaire', click: () => win.webContents.session.addWordToSpellCheckerDictionary(params.misspelledWord) });
+      items.push({ type: 'separator' });
+    }
+    if (params.isEditable) {
+      items.push({ role: 'cut', label: 'Couper' }, { role: 'copy', label: 'Copier' }, { role: 'paste', label: 'Coller' }, { role: 'selectAll', label: 'Tout sélectionner' });
+    } else if (params.selectionText) {
+      items.push({ role: 'copy', label: 'Copier' });
+    }
+    if (items.length) Menu.buildFromTemplate(items).popup();
+  });
+}
+
+function buildMenu() {
+  const isMac = process.platform === 'darwin';
+  const template = [
+    ...(isMac ? [{ label: app.name, submenu: [
+      { role: 'about', label: 'À propos de Pikou Rédaction' }, { type: 'separator' },
+      { role: 'hide', label: 'Masquer' }, { role: 'hideOthers', label: 'Masquer les autres' }, { type: 'separator' },
+      { role: 'quit', label: 'Quitter' }] }] : []),
+    { label: 'Édition', submenu: [
+      { role: 'undo', label: 'Annuler' }, { role: 'redo', label: 'Rétablir' }, { type: 'separator' },
+      { role: 'cut', label: 'Couper' }, { role: 'copy', label: 'Copier' }, { role: 'paste', label: 'Coller' },
+      { role: 'pasteAndMatchStyle', label: 'Coller sans mise en forme' }, { role: 'selectAll', label: 'Tout sélectionner' }] },
+    { label: 'Affichage', submenu: [
+      { role: 'zoomIn', label: 'Agrandir' }, { role: 'zoomOut', label: 'Réduire' }, { role: 'resetZoom', label: 'Taille normale' },
+      ...(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools' }])] },
+    { label: 'Fenêtre', submenu: [{ role: 'minimize', label: 'Réduire' }, ...(isMac ? [{ role: 'close', label: 'Fermer' }] : [{ role: 'quit', label: 'Quitter' }])] }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+/* ---------- Échanges avec l'interface ---------- */
+
+function handle(channel, fn) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    if (!win || event.sender !== win.webContents) throw new Error('refusé');
+    try {
+      return { ok: true, value: await fn(...args) };
+    } catch (e) {
+      const msg = e instanceof WpError ? e.message : 'Erreur inattendue : ' + (e && e.message ? e.message : String(e));
+      if (!(e instanceof WpError)) console.error(e);
+      return { ok: false, error: msg, code: e && e.code };
+    }
+  });
+}
+
+function requireClient() {
+  if (!client || !client.user) throw new WpError('Vous n’êtes plus connectée. Reconnectez-vous.', { code: 'not_logged_in' });
+  return client;
+}
+
+handle('settings:get', async () => {
+  const s = readSettings();
+  return {
+    siteUrl: s.siteUrl || DEFAULT_SITE,
+    username: s.username || '',
+    hasSavedPassword: !!(s.passwordEnc && savedPassword(s)),
+    remember: s.remember !== false
+  };
+});
+
+handle('wp:login', async ({ siteUrl, username, appPassword, remember, useSaved }) => {
+  const s = readSettings();
+  const password = useSaved ? savedPassword(s) : appPassword;
+  const c = new WpClient({ siteUrl: siteUrl || DEFAULT_SITE, username, appPassword: password });
+  const info = await c.login();
+  const categories = await c.getCategories(); // liste rechargée à chaque connexion
+  client = c;
+
+  const next = { siteUrl: c.site, username: c.username, remember: !!remember };
+  if (remember && safeStorage.isEncryptionAvailable()) {
+    next.passwordEnc = safeStorage.encryptString(password).toString('base64');
+  }
+  writeSettings(next);
+  return { ...info, categories };
+});
+
+handle('wp:logout', async ({ forget } = {}) => {
+  client = null;
+  if (forget) {
+    const s = readSettings();
+    delete s.passwordEnc;
+    writeSettings(s);
+  }
+  return true;
+});
+
+handle('wp:categories', async () => requireClient().getCategories());
+
+handle('wp:upload', async ({ bytes, filename, mimeType }) => {
+  const c = requireClient();
+  if (!bytes || bytes.byteLength > MAX_UPLOAD_BYTES) throw new WpError("L'image est trop lourde (40 Mo maximum).");
+  return c.uploadMedia({ bytes, filename, mimeType });
+});
+
+handle('wp:saveDraft', async (post) => requireClient().saveDraft(post));
+
+handle('open:external', async (url) => {
+  // On n'ouvre que des pages du site WordPress connecté ou l'aide WordPress.
+  const u = new URL(url);
+  const site = client ? new URL(client.site) : new URL(normalizeSiteUrl(readSettings().siteUrl || DEFAULT_SITE));
+  if (u.origin === site.origin || u.hostname === 'wordpress.org') await shell.openExternal(u.toString());
+  return true;
+});
+
+app.whenReady().then(() => {
+  buildMenu();
+  createWindow();
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

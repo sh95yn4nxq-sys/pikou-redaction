@@ -1,0 +1,22 @@
+{
+  "name": "pikou-redaction",
+  "productName": "Pikou Rédaction",
+  "version": "0.2.1",
+  "description": "Application simple pour prépublier des articles en brouillon sur pikoupanez.info (WordPress)",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "mock": "node test/mock-wp.js",
+    "test": "node --test test/*.test.js",
+    "build:mac-arm64": "node scripts/build.js darwin arm64",
+    "build:mac-x64": "node scripts/build.js darwin x64",
+    "build:mac-universal": "node scripts/build.js darwin x64 && node scripts/build.js darwin arm64 && node scripts/universal.js",
+    "build:win-x64": "node scripts/build.js win32 x64"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^38.8.6",
+    "jsdom": "^31.0.1"
+  }
+}
