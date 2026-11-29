@@ -77,7 +77,7 @@ function plainNotes(md, max = 1200) {
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^#+\s*/gm, '')
-    .replace(/^- /gm, '• ')
+    .replace(/^(\s*)- /gm, '$1• ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   if (t.length > max) t = t.slice(0, max).replace(/\s+\S*$/, '') + '…';

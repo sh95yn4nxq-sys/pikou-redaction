@@ -6,6 +6,9 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 
 ## [Non publié]
 
+### Corrigé
+- Notes de mise à jour : les sous-listes s'affichent aussi avec des puces.
+
 ## [0.2.4] – 2026-11-29
 
 ### Ajouté
