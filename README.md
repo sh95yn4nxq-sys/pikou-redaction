@@ -142,3 +142,16 @@ et une construction possible sans compiler de Rust. Contrepartie : l'app pèse e
 
 Sécurité : isolation de contexte, bac à sable, pas d'accès Node dans l'interface, politique de sécurité du contenu stricte,
 liens ouverts dans le navigateur, le statut `draft` est imposé dans `wp-client.js`.
+
+## Historique
+
+Les évolutions de chaque version sont décrites dans [CHANGELOG.md](CHANGELOG.md).
+
+## Licence
+
+Pikou Rédaction est un logiciel libre, distribué sous la **licence publique générale GNU version 3 ou ultérieure**
+(GPL-3.0-or-later). Vous pouvez le redistribuer et le modifier selon les termes de cette licence, dont le texte complet
+figure dans le fichier [LICENSE](LICENSE). Il est fourni sans aucune garantie.
+
+Copyright (C) 2026 pikoupanez.info
+
