@@ -85,8 +85,32 @@ function createWindow() {
   });
 }
 
+/* Fichiers livrés avec l'application (Resources/ une fois construite, racine du projet en développement). */
+function bundledFile(name) {
+  return app.isPackaged ? path.join(process.resourcesPath, name) : path.join(__dirname, '..', name);
+}
+
+/* Affiche un fichier texte dans une petite fenêtre (aucune app externe nécessaire, Mac comme Windows). */
+function showTextFile(title, name) {
+  let text;
+  try { text = fs.readFileSync(bundledFile(name), 'utf8'); } catch { text = 'Fichier introuvable : ' + name; }
+  const w = new BrowserWindow({
+    width: 760, height: 680, title: title + ' – Pikou Rédaction', parent: win || undefined,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: false }
+  });
+  w.setMenuBarVisibility(false);
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.webContents.on('will-navigate', (e) => e.preventDefault());
+  w.loadURL('data:text/plain;charset=utf-8,' + encodeURIComponent(text));
+}
+
 function buildMenu() {
   const isMac = process.platform === 'darwin';
+  const help = { label: 'Aide', role: 'help', submenu: [
+    { label: 'Journal des modifications', click: () => showTextFile('Journal des modifications', 'CHANGELOG.md') },
+    { label: 'Licence (GNU GPL v3)', click: () => showTextFile('Licence', 'LICENSE') },
+    ...(isMac ? [] : [{ type: 'separator' }, { label: 'À propos de Pikou Rédaction', click: () => app.showAboutPanel() }])
+  ] };
   const template = [
     ...(isMac ? [{ label: app.name, submenu: [
       { role: 'about', label: 'À propos de Pikou Rédaction' }, { type: 'separator' },
@@ -99,7 +123,8 @@ function buildMenu() {
     { label: 'Affichage', submenu: [
       { role: 'zoomIn', label: 'Agrandir' }, { role: 'zoomOut', label: 'Réduire' }, { role: 'resetZoom', label: 'Taille normale' },
       ...(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools' }])] },
-    { label: 'Fenêtre', submenu: [{ role: 'minimize', label: 'Réduire' }, ...(isMac ? [{ role: 'close', label: 'Fermer' }] : [{ role: 'quit', label: 'Quitter' }])] }
+    { label: 'Fenêtre', submenu: [{ role: 'minimize', label: 'Réduire' }, ...(isMac ? [{ role: 'close', label: 'Fermer' }] : [{ role: 'quit', label: 'Quitter' }])] },
+    help
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -210,6 +235,12 @@ handle('open:external', async (url) => {
 app.whenReady().then(() => {
   // Tests automatiques sous Linux sans trousseau uniquement (jamais sur Mac ni Windows).
   if (process.platform === 'linux' && process.env.PIKOU_E2E === '1') safeStorage.setUsePlainTextEncryption?.(true);
+  app.setAboutPanelOptions({
+    applicationName: 'Pikou Rédaction',
+    applicationVersion: app.getVersion(),
+    version: '',
+    copyright: 'Copyright © 2026 pikoupanez.info\nLogiciel libre sous licence GNU GPL v3 ou ultérieure.'
+  });
   buildMenu();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

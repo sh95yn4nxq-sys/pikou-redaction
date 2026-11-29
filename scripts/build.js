@@ -26,9 +26,17 @@ packager({
   icon: path.join(root, 'build', 'icon'),
   prune: true,
   asar: true,
-  ignore: [/^\/dist($|\/)/, /^\/test($|\/)/, /^\/scripts($|\/)/, /^\/build($|\/)/, /\.md$/],
+  ignore: [/^\/dist($|\/)/, /^\/test($|\/)/, /^\/scripts($|\/)/, /^\/build($|\/)/, /^\/docs($|\/)/, /^\/LICENSE$/, /\.md$/, /\.pdf$/],
+  // Licence et journal des modifications, consultables depuis le menu Aide
+  extraResource: [path.join(root, 'LICENSE'), path.join(root, 'CHANGELOG.md')],
   extendInfo: { LSApplicationCategoryType: 'public.app-category.productivity', CFBundleDevelopmentRegion: 'fr' },
   win32metadata: { CompanyName: 'pikoupanez.info', ProductName: 'Pikou Rédaction', FileDescription: 'Pikou Rédaction' }
 }).then((paths) => {
+  // Copie aussi à côté de l'application (dossier Windows, archive Mac)
+  const fs = require('node:fs');
+  for (const out of paths) {
+    fs.copyFileSync(path.join(root, 'LICENSE'), path.join(out, 'LICENCE-Pikou-Redaction.txt'));
+    fs.copyFileSync(path.join(root, 'CHANGELOG.md'), path.join(out, 'CHANGELOG.md'));
+  }
   console.log('Construit :', paths.join(', '));
 }).catch((e) => { console.error(e); process.exit(1); });

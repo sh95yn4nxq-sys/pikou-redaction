@@ -6,9 +6,14 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 
 ## [Non publié]
 
+## [0.2.3] – 2026-11-29
+
 ### Ajouté
 - Licence GNU GPL version 3 ou ultérieure (fichier `LICENSE`).
 - Ce journal des modifications.
+- La licence et le journal sont livrés avec l'application (à côté de l'app et dans ses ressources)
+  et consultables depuis le nouveau menu **Aide**.
+- La fenêtre « À propos » indique la version, le copyright et la licence (aussi sur Windows, via le menu Aide).
 
 ## [0.2.2] – 2026-11-29
 
@@ -61,6 +66,7 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 - Envoi en brouillon uniquement, mise à jour du même brouillon, refus d'écraser un article publié entre-temps.
 - Sauvegarde locale du texte en cours.
 
-[Non publié]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.2...main
+[Non publié]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.3...main
+[0.2.3]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.2...v0.2.3
 [0.2.2]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.1...v0.2.2
 [0.2.1]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/tags/v0.2.1
