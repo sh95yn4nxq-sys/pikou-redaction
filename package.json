@@ -1,7 +1,7 @@
 {
   "name": "pikou-redaction",
   "productName": "Pikou Rédaction",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Application simple pour prépublier des articles en brouillon sur pikoupanez.info (WordPress)",
   "license": "GPL-3.0-or-later",
   "main": "src/main.js",
@@ -13,7 +13,8 @@
     "build:mac-arm64": "node scripts/build.js darwin arm64",
     "build:mac-x64": "node scripts/build.js darwin x64",
     "build:mac-universal": "node scripts/build.js darwin x64 && node scripts/build.js darwin arm64 && node scripts/universal.js",
-    "build:win-x64": "node scripts/build.js win32 x64"
+    "build:win-x64": "node scripts/build.js win32 x64",
+    "publish:gitlab": "node scripts/publish-gitlab.js"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

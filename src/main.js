@@ -1,8 +1,9 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { WpClient, WpError, normalizeSiteUrl } = require('./wp-client');
+const updater = require('./updater');
 
 const DEFAULT_SITE = 'https://pikoupanez.info';
 const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
@@ -106,14 +107,16 @@ function showTextFile(title, name) {
 
 function buildMenu() {
   const isMac = process.platform === 'darwin';
+  const updateItem = { label: 'Rechercher les mises à jour…', click: () => checkUpdates({ interactive: true }) };
   const help = { label: 'Aide', role: 'help', submenu: [
+    updateItem, { type: 'separator' },
     { label: 'Journal des modifications', click: () => showTextFile('Journal des modifications', 'CHANGELOG.md') },
     { label: 'Licence (GNU GPL v3)', click: () => showTextFile('Licence', 'LICENSE') },
     ...(isMac ? [] : [{ type: 'separator' }, { label: 'À propos de Pikou Rédaction', click: () => app.showAboutPanel() }])
   ] };
   const template = [
     ...(isMac ? [{ label: app.name, submenu: [
-      { role: 'about', label: 'À propos de Pikou Rédaction' }, { type: 'separator' },
+      { role: 'about', label: 'À propos de Pikou Rédaction' }, updateItem, { type: 'separator' },
       { role: 'hide', label: 'Masquer' }, { role: 'hideOthers', label: 'Masquer les autres' }, { type: 'separator' },
       { role: 'quit', label: 'Quitter' }] }] : []),
     { label: 'Édition', submenu: [
@@ -168,7 +171,10 @@ handle('wp:login', async ({ siteUrl, username, appPassword, remember, useSaved }
   const result = await connect({ siteUrl, username, password });
 
   // L'adresse et l'identifiant sont toujours gardés ; le mot de passe seulement si « Se souvenir de moi ».
-  const next = { siteUrl: client.site, username: client.username, remember: !!remember, autoLogin: !!remember };
+  const next = {
+    lastUpdateCheck: s.lastUpdateCheck, skippedVersion: s.skippedVersion, // réglages des mises à jour conservés
+    siteUrl: client.site, username: client.username, remember: !!remember, autoLogin: !!remember
+  };
   let passwordSaved = false;
   if (remember) {
     try {
@@ -232,6 +238,107 @@ handle('open:external', async (url) => {
   return true;
 });
 
+/* ---------- Mises à jour ---------- */
+
+let updateBusy = false;
+const DAY = 24 * 60 * 60 * 1000;
+
+function updateStatus(text, progress) {
+  if (!win || win.isDestroyed()) return;
+  win.webContents.send('update:status', { text, progress });
+  win.setProgressBar(typeof progress === 'number' ? progress : -1);
+}
+
+async function messageBox(opts) {
+  const o = { noLink: true, ...opts };
+  return win && !win.isDestroyed() ? dialog.showMessageBox(win, o) : dialog.showMessageBox(o);
+}
+
+/**
+ * interactive = true : lancé depuis le menu (on répond toujours, même « à jour » ou en cas d'erreur).
+ * interactive = false : vérification discrète au démarrage (une fois par jour, silencieuse si rien de neuf).
+ */
+async function checkUpdates({ interactive }) {
+  if (updateBusy) {
+    if (interactive) messageBox({ type: 'info', message: 'Une mise à jour est déjà en cours.' });
+    return;
+  }
+  const s = readSettings();
+  if (!interactive && s.lastUpdateCheck && Date.now() - s.lastUpdateCheck < DAY) return;
+  updateBusy = true;
+  try {
+    if (interactive) updateStatus('Recherche des mises à jour…');
+    const info = await updater.checkForUpdate({ currentVersion: app.getVersion() });
+    writeSettings({ ...readSettings(), lastUpdateCheck: Date.now() });
+    updateStatus('');
+    if (!info.available) {
+      if (interactive) await messageBox({ type: 'info', message: 'Pikou Rédaction est à jour.', detail: 'Vous utilisez la dernière version (' + app.getVersion() + ').' });
+      return;
+    }
+    if (!interactive && s.skippedVersion === info.version) return;
+
+    const buttons = info.canInstall ? ['Télécharger et installer', 'Plus tard'] : ['Ouvrir la page de téléchargement', 'Plus tard'];
+    if (!interactive) buttons.push('Ignorer cette version');
+    const { response } = await messageBox({
+      type: 'info',
+      title: 'Mise à jour disponible',
+      message: 'La version ' + info.version + ' de Pikou Rédaction est disponible.',
+      detail: 'Vous avez la version ' + info.currentVersion + '.\n\n' + (info.notes || ''),
+      buttons, defaultId: 0, cancelId: 1
+    });
+    if (response === 2) { writeSettings({ ...readSettings(), skippedVersion: info.version }); return; }
+    if (response !== 0) return;
+    if (!info.canInstall) { shell.openExternal(info.pageUrl); return; }
+
+    updateStatus('Téléchargement de la mise à jour…', 0);
+    const file = await updater.downloadUpdate(info, {
+      onProgress: (got, total) => {
+        if (!total) return;
+        const p = got / total;
+        updateStatus('Téléchargement de la mise à jour… ' + Math.round(p * 100) + ' %', p);
+      }
+    });
+    updateStatus('Préparation de l’installation…');
+    const plan = process.platform === 'darwin' ? updater.prepareMacInstall(file) : updater.prepareWindowsInstall(file);
+    updateStatus('');
+
+    if (!plan.ok) {
+      const why = {
+        translocated: "L'application n'a pas été déplacée dans le dossier Applications : macOS l'empêche de se mettre à jour elle-même.",
+        read_only: "L'application se trouve dans un dossier où elle ne peut pas écrire.",
+        portable: "Vous utilisez la version portable : elle ne peut pas se remplacer elle-même."
+      }[plan.reason] || "L'installation automatique n'est pas possible ici.";
+      const r = await messageBox({
+        type: 'warning', message: 'La mise à jour ' + info.version + ' a été téléchargée.',
+        detail: why + "\n\nLe fichier va s'afficher : installez-le comme la première fois.",
+        buttons: ['Afficher le fichier', 'Fermer'], defaultId: 0, cancelId: 1
+      });
+      if (r.response === 0) shell.showItemInFolder(file);
+      return;
+    }
+
+    const r = await messageBox({
+      type: 'info', message: 'La mise à jour ' + info.version + ' est prête.',
+      detail: "Pikou Rédaction va se fermer, s'installer puis se rouvrir. Votre texte en cours est gardé." +
+        (process.platform === 'darwin' ? "\n\nAu redémarrage, le Mac peut demander l'accès au trousseau : tapez le mot de passe du Mac puis « Toujours autoriser »." : ''),
+      buttons: ['Installer et redémarrer', 'Annuler'], defaultId: 0, cancelId: 1
+    });
+    if (r.response !== 0) return;
+    if (win && !win.isDestroyed()) await win.webContents.executeJavaScript('window.__pikouSaveNow && window.__pikouSaveNow()', true).catch(() => {});
+    plan.run();
+    app.quit();
+  } catch (e) {
+    updateStatus('');
+    if (interactive) {
+      await messageBox({ type: 'warning', message: 'La recherche de mise à jour a échoué.', detail: (e && e.message) || String(e) });
+    } else {
+      console.error('Mise à jour :', e);
+    }
+  } finally {
+    updateBusy = false;
+  }
+}
+
 app.whenReady().then(() => {
   // Tests automatiques sous Linux sans trousseau uniquement (jamais sur Mac ni Windows).
   if (process.platform === 'linux' && process.env.PIKOU_E2E === '1') safeStorage.setUsePlainTextEncryption?.(true);
@@ -243,6 +350,8 @@ app.whenReady().then(() => {
   });
   buildMenu();
   createWindow();
+  // Vérification discrète, une fois par jour, quelques secondes après le lancement
+  if (app.isPackaged || process.env.PIKOU_UPDATE_API) setTimeout(() => checkUpdates({ interactive: false }), 8000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 

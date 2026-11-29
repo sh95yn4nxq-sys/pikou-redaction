@@ -1,4 +1,4 @@
-# Pikou Rédaction (version 0.2.3)
+# Pikou Rédaction (version 0.2.4)
 
 Petite application de bureau pour que les autrices de **pikoupanez.info** écrivent leurs articles
 sans passer par l'interface de WordPress. L'article arrive **en brouillon** sur le site ; l'équipe le relit
@@ -21,6 +21,8 @@ et le publie depuis WordPress. L'application ne peut pas publier.
   d'une image déjà dans l'article. Elle est envoyée dans la médiathèque et rattachée au brouillon.
 - **Envoi en brouillon** : crée l'article en brouillon, puis le met à jour aux envois suivants. Si l'article a été publié
   ou programmé entre-temps, l'application refuse de l'écraser.
+- **Mises à jour** : menu *Rechercher les mises à jour…* et vérification discrète au démarrage (une fois par jour).
+  La nouvelle version est téléchargée depuis les Releases GitLab, son empreinte SHA-256 vérifiée, puis installée.
 - **Sauvegarde locale** : le texte est gardé sur l'ordinateur au fil de la frappe et retrouvé au prochain lancement.
 - **Lien « Voir le brouillon dans WordPress »** pour ouvrir l'article dans l'éditeur du site.
 
@@ -67,11 +69,11 @@ l'en-tête `Authorization` ou une extension de sécurité.
 
 La notice illustrée pour les autrices est dans `Pikou-Redaction-notice.pdf`.
 
-**Windows** : lancer `Pikou-Redaction-0.2.3-Windows-x64-installation.exe` (si SmartScreen s'affiche : *Informations complémentaires › Exécuter quand même*). Une version sans installation est aussi fournie (`…-Windows-x64-portable.zip`, lancer `pikou-redaction.exe`).
+**Windows** : lancer `Pikou-Redaction-0.2.4-Windows-x64-installation.exe` (si SmartScreen s'affiche : *Informations complémentaires › Exécuter quand même*). Une version sans installation est aussi fournie (`…-Windows-x64-portable.zip`, lancer `pikou-redaction.exe`).
 
 **Mac (Intel ou Apple Silicon)** :
 
-1. Décompresser `Pikou-Redaction-0.2.3-mac-universel.zip`, glisser **Pikou Rédaction** dans *Applications*.
+1. Décompresser `Pikou-Redaction-0.2.4-mac-universel.zip`, glisser **Pikou Rédaction** dans *Applications*.
 2. Premier lancement : l'app n'est pas encore signée par un compte développeur Apple, macOS la bloque.
    Ouvrir **Réglages Système > Confidentialité et sécurité**, en bas : **Ouvrir quand même** à côté de « Pikou Rédaction ».
    (Autre possibilité dans le Terminal : `xattr -dr com.apple.quarantine "/Applications/Pikou Rédaction.app"`.)
@@ -113,7 +115,7 @@ Installateur Windows (installation par utilisateur, sans droits administrateur, 
 désinstallation depuis les Paramètres) : avec NSIS (`makensis`),
 
 ```bash
-makensis -DVERSION=0.2.3 -DSRC=<dossier dist/…-win32-x64> -DOUT=Pikou-Redaction-installation.exe \
+makensis -DVERSION=0.2.4 -DSRC=<dossier dist/…-win32-x64> -DOUT=Pikou-Redaction-installation.exe \
          -DICON=build/icon.ico scripts/installer-windows.nsi
 ```
 
@@ -122,18 +124,28 @@ Signature :
   certificat *Developer ID Application* (compte Apple Developer, 99 €/an), puis signature et notarisation (`osxSign` et `osxNotarize` de `@electron/packager`).
 - **Windows** : sans certificat de signature de code, SmartScreen affiche « Windows a protégé votre ordinateur » au premier lancement.
 
+### Publier une nouvelle version
+
+1. Mettre à jour `version` dans `package.json` et ajouter la section correspondante dans `CHANGELOG.md`.
+2. Construire Mac universel et Windows (voir plus haut), puis créer et pousser le tag `v<version>`.
+3. `GITLAB_TOKEN=… npm run publish:gitlab -- <version> <dossier des fichiers>` : envoie les fichiers,
+   le fichier `SHA256SUMS.txt` et crée la Release. Les applications déjà installées la proposeront
+   d'elles-mêmes. **Sans `SHA256SUMS.txt`, aucune installation automatique n'est proposée.**
+
 ### Organisation du code
 
 ```
 src/main.js             fenêtre, menus en français, échanges avec l'interface, mot de passe chiffré
 src/preload.js          les seules fonctions accessibles à l'interface
 src/wp-client.js        dialogue avec l'API REST (connexion, catégories, médias, brouillons)
+src/updater.js          mises à jour depuis les Releases GitLab (vérification, téléchargement, installation)
 src/renderer/           interface (HTML/CSS/JS sans framework)
 src/renderer/gutenberg.js  conversion du contenu en blocs Gutenberg (testée)
 test/                   tests et faux WordPress
 scripts/build.js        construction par plateforme
 scripts/universal.js    fusion Intel + Apple Silicon
 scripts/installer-windows.nsi  installateur Windows
+scripts/publish-gitlab.js      publication d'une version sur GitLab
 ```
 
 Choix d'Electron plutôt que Tauri : une seule base de code pour Mac Apple Silicon, Mac Intel et Windows,

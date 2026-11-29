@@ -702,6 +702,16 @@
 
   els.openWp.addEventListener('click', () => { if (state.editUrl) api.openExternal(state.editUrl); });
 
+  /* ---------- Mises à jour : état affiché en bas de la fenêtre ---------- */
+  window.__pikouSaveNow = () => { try { saveLocalNow(); } catch { /* rien */ } };
+  if (api.onUpdateStatus) {
+    api.onUpdateStatus(({ text }) => {
+      clearTimeout(toastTimer);
+      els.toast.textContent = text || '';
+      els.toast.hidden = !text;
+    });
+  }
+
   /* ---------- Démarrage ---------- */
   // Si « Se souvenir de moi » était coché, on se reconnecte tout seul.
   (async function boot() {

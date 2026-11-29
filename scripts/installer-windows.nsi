@@ -47,6 +47,12 @@ Section "Installer"
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
 SectionEnd
 
+; Mise à jour automatique (installateur lancé avec /S par l'application) : on relance l'app à la fin.
+Function .onInstSuccess
+  IfSilent 0 +2
+  Exec '"$INSTDIR\pikou-redaction.exe"'
+FunctionEnd
+
 Section "Uninstall"
   nsExec::Exec 'taskkill /IM pikou-redaction.exe /F'
   Delete "$SMPROGRAMS\Pikou Rédaction.lnk"

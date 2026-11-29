@@ -12,5 +12,6 @@ contextBridge.exposeInMainWorld('pikou', {
   categories: call('wp:categories'),
   upload: call('wp:upload'),
   saveDraft: call('wp:saveDraft'),
-  openExternal: call('open:external')
+  openExternal: call('open:external'),
+  onUpdateStatus: (cb) => ipcRenderer.on('update:status', (_e, s) => cb(s))
 });
