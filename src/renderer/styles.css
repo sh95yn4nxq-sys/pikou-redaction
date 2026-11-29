@@ -153,3 +153,6 @@ dialog label { display: block; margin: 10px 0 6px; font-weight: 600; }
 .content figure.is-featured .feature-img { background: var(--accent); color: var(--accent-ink); }
 
 img.logo { background: #fff; border: 1px solid var(--line); object-fit: contain; padding: 0; }
+
+.boot { min-height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; }
+.boot .logo { width: 64px; height: 64px; border-radius: 16px; }

@@ -1,7 +1,7 @@
 {
   "name": "pikou-redaction",
   "productName": "Pikou Rédaction",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Application simple pour prépublier des articles en brouillon sur pikoupanez.info (WordPress)",
   "main": "src/main.js",
   "private": true,

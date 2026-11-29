@@ -27,6 +27,15 @@ function savedPassword(s) {
   try { return safeStorage.decryptString(Buffer.from(s.passwordEnc, 'base64')); } catch { return ''; }
 }
 
+/* Connexion commune (formulaire ou reconnexion automatique). */
+async function connect({ siteUrl, username, password }) {
+  const c = new WpClient({ siteUrl: siteUrl || DEFAULT_SITE, username, appPassword: password });
+  const info = await c.login();
+  const categories = await c.getCategories(); // liste rechargée à chaque connexion
+  client = c;
+  return { ...info, categories };
+}
+
 /* ---------- Fenêtre ---------- */
 
 function createWindow() {
@@ -128,26 +137,55 @@ handle('settings:get', async () => {
 handle('wp:login', async ({ siteUrl, username, appPassword, remember, useSaved }) => {
   const s = readSettings();
   const password = useSaved ? savedPassword(s) : appPassword;
-  const c = new WpClient({ siteUrl: siteUrl || DEFAULT_SITE, username, appPassword: password });
-  const info = await c.login();
-  const categories = await c.getCategories(); // liste rechargée à chaque connexion
-  client = c;
+  if (useSaved && !password) {
+    throw new WpError("Le mot de passe enregistré n'a pas pu être relu sur cet ordinateur. Saisissez-le à nouveau.", { code: 'saved_password_unreadable' });
+  }
+  const result = await connect({ siteUrl, username, password });
 
-  const next = { siteUrl: c.site, username: c.username, remember: !!remember };
-  if (remember && safeStorage.isEncryptionAvailable()) {
-    next.passwordEnc = safeStorage.encryptString(password).toString('base64');
+  // L'adresse et l'identifiant sont toujours gardés ; le mot de passe seulement si « Se souvenir de moi ».
+  const next = { siteUrl: client.site, username: client.username, remember: !!remember, autoLogin: !!remember };
+  let passwordSaved = false;
+  if (remember) {
+    try {
+      if (safeStorage.isEncryptionAvailable()) {
+        next.passwordEnc = safeStorage.encryptString(password).toString('base64');
+        passwordSaved = true;
+      }
+    } catch (e) {
+      console.error('Chiffrement du mot de passe impossible', e);
+    }
+    if (!passwordSaved) next.autoLogin = false;
   }
   writeSettings(next);
-  return { ...info, categories };
+  return { ...result, remember: !!remember, passwordSaved };
+});
+
+/*
+ * Au démarrage (ou quand la fenêtre est rouverte sur Mac) :
+ *  - si une session est déjà ouverte, on la reprend ;
+ *  - sinon, si « Se souvenir de moi » était coché, on se reconnecte tout seul.
+ */
+handle('wp:restore', async () => {
+  if (client && client.user) {
+    const categories = await client.getCategories();
+    return { site: client.site, siteName: client.siteName || '', user: client.user, categories, remember: true, passwordSaved: true };
+  }
+  const s = readSettings();
+  if (!s.autoLogin || !s.username || !s.passwordEnc) return null;
+  const password = savedPassword(s);
+  if (!password) {
+    throw new WpError("Le mot de passe enregistré n'a pas pu être relu sur cet ordinateur. Saisissez-le à nouveau.", { code: 'saved_password_unreadable' });
+  }
+  const result = await connect({ siteUrl: s.siteUrl, username: s.username, password });
+  return { ...result, remember: true, passwordSaved: true };
 });
 
 handle('wp:logout', async ({ forget } = {}) => {
   client = null;
-  if (forget) {
-    const s = readSettings();
-    delete s.passwordEnc;
-    writeSettings(s);
-  }
+  const s = readSettings();
+  s.autoLogin = false; // après « Se déconnecter », on ne se reconnecte pas tout seul au prochain lancement
+  if (forget) delete s.passwordEnc;
+  writeSettings(s);
   return true;
 });
 
@@ -170,6 +208,8 @@ handle('open:external', async (url) => {
 });
 
 app.whenReady().then(() => {
+  // Tests automatiques sous Linux sans trousseau uniquement (jamais sur Mac ni Windows).
+  if (process.platform === 'linux' && process.env.PIKOU_E2E === '1') safeStorage.setUsePlainTextEncryption?.(true);
   buildMenu();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

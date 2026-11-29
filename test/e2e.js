@@ -21,10 +21,12 @@ const { createMockWp } = require('./mock-wp');
   const site = 'http://localhost:' + server.address().port;
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pikou-e2e-'));
 
+  // Sous Linux sans trousseau, « basic » permet quand même de tester l'enregistrement du mot de passe.
+  const ARGS = [path.join(__dirname, '..'), '--user-data-dir=' + userData, '--no-sandbox', ...(process.platform === 'linux' ? ['--password-store=basic'] : [])];
   const app = await electron.launch({
     executablePath: require('electron'),
-    args: [path.join(__dirname, '..'), '--user-data-dir=' + userData, '--no-sandbox'],
-    env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' }
+    args: ARGS,
+    env: { ...process.env, PIKOU_E2E: '1', ELECTRON_DISABLE_SECURITY_WARNINGS: '1' },
   });
   const page = await app.firstWindow();
   page.on('console', m => { if (m.type() === 'error') console.log('console:', m.text()); });
@@ -129,25 +131,52 @@ const { createMockWp } = require('./mock-wp');
   assert.strictEqual(store.posts.size, 1);
   assert.strictEqual([...store.posts.values()][0].title, 'Le marché de Noël revient !');
 
-  // Le texte est retrouvé après redémarrage
+  // Redémarrage : reconnexion automatique (« Se souvenir de moi » coché) et texte retrouvé
   await app.close();
-  const app2 = await electron.launch({ executablePath: require('electron'), args: [path.join(__dirname, '..'), '--user-data-dir=' + userData, '--no-sandbox'] });
+  const relaunch = () => electron.launch({ executablePath: require('electron'), args: [...ARGS], env: { ...process.env, PIKOU_E2E: '1' } });
+  const app2 = await relaunch();
   const p2 = await app2.firstWindow();
-  await p2.click('details.advanced summary');
-  await p2.fill('#f-site', site);
-  assert.strictEqual(await p2.inputValue('#f-user'), 'autrice');
-  await p2.click('#login-btn'); // mot de passe enregistré (si le trousseau est disponible)
-  try {
-    await p2.waitForSelector('#editor-screen:not([hidden])', { timeout: 4000 });
-  } catch {
-    await p2.fill('#f-pass', 'abcd efgh ijkl mnop qrst uvwx');
-    await p2.click('#login-btn');
-    await p2.waitForSelector('#editor-screen:not([hidden])');
-    console.log('(trousseau indisponible ici : mot de passe ressaisi)');
-  }
+  await p2.waitForSelector('#editor-screen:not([hidden])', { timeout: 15000 });
   assert.strictEqual(await p2.inputValue('#title'), 'Le marché de Noël revient !');
   assert.match(await p2.textContent('#save-btn'), /Mettre à jour/);
+  console.log('Reconnexion automatique : OK');
+
+  // Mac : une fenêtre fermée puis rouverte repart de zéro ; la session ouverte doit être reprise.
+  // (Sous Linux/Windows, fermer la dernière fenêtre quitte l'app : on simule par un rechargement.)
+  await p2.reload();
+  const p2b = p2;
+  await p2b.waitForSelector('#editor-screen:not([hidden])', { timeout: 15000 });
+  console.log('Fenêtre rouverte : session gardée');
+
+  // « Se déconnecter » : pas de reconnexion automatique, mais identifiant et mot de passe gardés
+  await p2b.click('#logout-btn');
+  await p2b.waitForSelector('#login-screen:not([hidden])');
   await app2.close();
+  const app3 = await relaunch();
+  const p3 = await app3.firstWindow();
+  await p3.waitForSelector('#login-screen:not([hidden])');
+  assert.strictEqual(await p3.inputValue('#f-user'), 'autrice');
+  assert.match(await p3.getAttribute('#f-pass', 'placeholder'), /enregistré/);
+  await p3.click('#login-btn');
+  await p3.waitForSelector('#editor-screen:not([hidden])');
+  console.log('Connexion en un clic avec le mot de passe enregistré : OK');
+
+  // Décocher « Se souvenir de moi » efface le mot de passe
+  await p3.click('#logout-btn');
+  await p3.waitForSelector('#login-screen:not([hidden])');
+  await p3.fill('#f-pass', 'abcd efgh ijkl mnop qrst uvwx');
+  await p3.uncheck('#f-remember');
+  await p3.click('#login-btn');
+  await p3.waitForSelector('#editor-screen:not([hidden])');
+  await app3.close();
+  const saved = JSON.parse(fs.readFileSync(path.join(userData, 'reglages.json'), 'utf8'));
+  assert.ok(!saved.passwordEnc && !saved.autoLogin && saved.username === 'autrice');
+  const app4 = await relaunch();
+  const p4 = await app4.firstWindow();
+  await p4.waitForSelector('#login-screen:not([hidden])');
+  assert.strictEqual(await p4.inputValue('#f-user'), 'autrice');
+  await app4.close();
+  console.log('Sans « Se souvenir de moi » : identifiant seul gardé : OK');
   server.close();
   console.log('E2E OK');
 })().catch((e) => { console.error(e); process.exit(1); });

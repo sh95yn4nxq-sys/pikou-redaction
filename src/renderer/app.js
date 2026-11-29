@@ -69,12 +69,14 @@
     els.user.value = s.username;
     els.remember.checked = s.remember;
     els.savedNote.hidden = !s.hasSavedPassword;
-    (s.username ? els.pass : els.user).focus();
+    els.pass.placeholder = s.hasSavedPassword ? '•••••••• (mot de passe enregistré)' : 'xxxx xxxx xxxx xxxx xxxx xxxx';
+    (s.username ? (s.hasSavedPassword ? els.loginBtn : els.pass) : els.user).focus();
   }
 
   function showLogin(message) {
     state.session = null;
     els.editorScreen.hidden = true;
+    $('boot-screen').hidden = true;
     els.loginScreen.hidden = false;
     showError(els.loginError, message || '');
     initLogin();
@@ -97,6 +99,9 @@
     if (!r.ok) return showError(els.loginError, r.error);
     els.pass.value = '';
     startEditor(r.value);
+    if (r.value.remember && !r.value.passwordSaved) {
+      toast("Attention : le mot de passe n'a pas pu être enregistré sur cet ordinateur. Il faudra le saisir à nouveau.", 7000);
+    }
   });
 
   $('open-profile').addEventListener('click', () => {
@@ -117,6 +122,7 @@
     els.siteName.textContent = info.siteName || new URL(info.site).hostname;
     els.userName.textContent = info.user.name;
     els.loginScreen.hidden = true;
+    $('boot-screen').hidden = true;
     els.editorScreen.hidden = false;
     $('image-btn').disabled = !info.user.canUpload;
     $('image-btn').title = info.user.canUpload ? 'Ajouter une image' : "Votre compte ne permet pas d'envoyer des images";
@@ -697,7 +703,13 @@
   els.openWp.addEventListener('click', () => { if (state.editUrl) api.openExternal(state.editUrl); });
 
   /* ---------- Démarrage ---------- */
-  initLogin();
+  // Si « Se souvenir de moi » était coché, on se reconnecte tout seul.
+  (async function boot() {
+    let r;
+    try { r = await api.restore(); } catch (e) { r = { ok: false, error: String(e) }; }
+    if (r.ok && r.value) return startEditor(r.value);
+    showLogin(r.ok ? '' : 'Connexion automatique impossible : ' + r.error);
+  })();
 
   // Pour les tests automatiques
   window.__pikouTest = { buildGutenberg, state };
