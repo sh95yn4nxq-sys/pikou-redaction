@@ -111,6 +111,15 @@ npm run build:win-x64        # Windows x64 (dossier prêt à lancer)
 
 Le résultat est dans `dist/`. Sous Linux, la version universelle demande `lipo` dans le PATH (`llvm-lipo` convient).
 
+Image disque Mac (.dmg) : sur un Mac, après `build:mac-universal` et la création du zip,
+
+```bash
+sh scripts/make-dmg.sh Pikou-Redaction-<version>-mac-universel.zip <dossier de sortie>
+```
+
+produit `Pikou-Redaction-<version>-mac.dmg` (app + raccourci Applications + licence + changelog).
+Garder aussi le `.zip` dans la Release : c'est le fichier qu'utilisent les mises à jour automatiques.
+
 Installateur Windows (installation par utilisateur, sans droits administrateur, raccourcis Bureau et menu Démarrer,
 désinstallation depuis les Paramètres) : avec NSIS (`makensis`),
 

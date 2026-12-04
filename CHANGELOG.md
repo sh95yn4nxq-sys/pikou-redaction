@@ -6,6 +6,10 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 
 ## [Non publié]
 
+### Ajouté
+- Image disque **.dmg** pour Mac (application + raccourci Applications pour l'installer par glisser-déposer),
+  fabriquée avec `scripts/make-dmg.sh` (hdiutil, sur Mac). Le .zip reste publié : il sert aux mises à jour automatiques.
+
 ### Corrigé
 - Notes de mise à jour : les sous-listes s'affichent aussi avec des puces.
 
