@@ -2,8 +2,8 @@
 /*
  * Petit client pour l'API REST de WordPress.
  * Authentification : identifiant + « mot de passe d'application » (Basic Auth sur HTTPS).
- * Ce module ne crée QUE des brouillons : le statut « draft » est imposé ici,
- * l'interface ne peut pas demander autre chose.
+ * Ce module ne crée QUE des articles non publiés : statut « draft » (brouillon) ou
+ * « pending » (en attente de relecture), imposé ici ; l'interface ne peut pas demander autre chose.
  */
 
 const path = require('node:path');
@@ -112,6 +112,7 @@ class WpClient {
   /** Trouve la racine de l'API (jolis permaliens ou non). */
   async discover() {
     const candidates = [this.site + '/wp-json', this.site + '/?rest_route='];
+    let networkFailures = 0;
     for (const root of candidates) {
       try {
         const res = await this.fetch(root + '/', { headers: { Accept: 'application/json' } });
@@ -124,7 +125,13 @@ class WpClient {
             return;
           }
         }
-      } catch { /* on essaie la suivante */ }
+      } catch (e) {
+        // Échec de connexion (pas de réseau) : on essaie la suivante, puis on le signale comme tel
+        if (e && (e.name === 'TypeError' || e.cause)) networkFailures++;
+      }
+    }
+    if (networkFailures === candidates.length) {
+      throw new WpError("Impossible de joindre le site. Vérifiez la connexion Internet et l'adresse du site.", { code: 'network' });
     }
     throw new WpError("Impossible de trouver l'API REST de WordPress sur ce site.", { code: 'no_api' });
   }
@@ -187,22 +194,69 @@ class WpClient {
     return { id: data.id, url: (large && large.source_url) || data.source_url, fullUrl: data.source_url };
   }
 
-  /** Crée ou met à jour un BROUILLON. Ne publie jamais. */
-  async saveDraft({ id, title, content, categories, featuredMedia }) {
+  /** Mes articles pas encore publiés (brouillons et articles en attente de relecture). */
+  async listMyDrafts() {
+    if (!this.user) throw new WpError('Vous n’êtes plus connectée. Reconnectez-vous.', { code: 'not_logged_in' });
+    const { data } = await this.request('GET', 'wp/v2/posts', {
+      query: {
+        author: this.user.id, status: 'draft,pending', context: 'edit', per_page: 50,
+        orderby: 'modified', order: 'desc', _fields: 'id,title,status,modified,link'
+      }
+    });
+    return (data || []).map((p) => ({
+      id: p.id,
+      title: decodeEntities((p.title && (p.title.raw ?? p.title.rendered)) || ''),
+      status: p.status,
+      modified: p.modified
+    }));
+  }
+
+  /** Un de mes brouillons, avec son contenu brut (blocs Gutenberg) pour le rouvrir dans l'éditeur. */
+  async getDraft(id) {
+    const { data: p } = await this.request('GET', 'wp/v2/posts/' + Number(id), {
+      query: { context: 'edit', _fields: 'id,title,content,status,categories,featured_media,link' }
+    });
+    if (!EDITABLE.includes(p.status)) {
+      throw new WpError("Cet article n'est plus un brouillon sur le site (il a été publié ou programmé). Modifiez-le dans WordPress.", { code: 'not_draft' });
+    }
+    let featured = null;
+    if (Number(p.featured_media) > 0) {
+      try {
+        const { data: m } = await this.request('GET', 'wp/v2/media/' + Number(p.featured_media), { query: { context: 'view', _fields: 'id,source_url,media_details' } });
+        const sizes = (m.media_details && m.media_details.sizes) || {};
+        const large = sizes.large || sizes.medium_large || sizes.full;
+        featured = { id: m.id, url: (large && large.source_url) || m.source_url };
+      } catch { featured = { id: Number(p.featured_media), url: '' }; }
+    }
+    return {
+      id: p.id,
+      title: (p.title && (p.title.raw ?? decodeEntities(p.title.rendered || ''))) || '',
+      content: (p.content && (p.content.raw ?? p.content.rendered)) || '',
+      status: p.status,
+      categories: p.categories || [],
+      featured,
+      editUrl: this.site + '/wp-admin/post.php?post=' + p.id + '&action=edit'
+    };
+  }
+
+  /**
+   * Crée ou met à jour un article NON PUBLIÉ. Ne publie jamais.
+   * forReview = true : statut « En attente de relecture » (pending), sinon « Brouillon » (draft).
+   */
+  async saveDraft({ id, title, content, categories, featuredMedia, forReview }) {
     const body = {
       title: String(title || ''),
       content: String(content || ''),
-      status: 'draft',
+      status: forReview ? 'pending' : 'draft',
       categories: (categories || []).map(Number).filter(Number.isFinite),
       featured_media: Number(featuredMedia) > 0 ? Number(featuredMedia) : 0
     };
     if (id) {
       // On ne touche pas à un article qui a été publié ou programmé entre-temps.
       const { data: current } = await this.request('GET', 'wp/v2/posts/' + Number(id), { query: { context: 'edit', _fields: 'id,status' } });
-      if (current.status !== 'draft' && current.status !== 'pending' && current.status !== 'auto-draft') {
+      if (!EDITABLE.includes(current.status)) {
         throw new WpError("Cet article n'est plus un brouillon sur le site (il a été publié ou programmé). Créez un nouvel article ou modifiez-le dans WordPress.", { code: 'not_draft' });
       }
-      if (current.status === 'pending') body.status = 'pending';
     }
     const route = id ? 'wp/v2/posts/' + Number(id) : 'wp/v2/posts';
     const { data } = await this.request('POST', route, { json: body });
@@ -210,10 +264,14 @@ class WpClient {
       id: data.id,
       status: data.status,
       link: data.link,
-      editUrl: this.site + '/wp-admin/post.php?post=' + data.id + '&action=edit'
+      editUrl: this.site + '/wp-admin/post.php?post=' + data.id + '&action=edit',
+      previewUrl: this.site + '/?p=' + data.id + '&preview=true'
     };
   }
 }
+
+// Seuls statuts que l'application lit ou écrit : jamais « publish » ni « future ».
+const EDITABLE = ['draft', 'pending', 'auto-draft'];
 
 function decodeEntities(s) {
   return String(s)

@@ -10,6 +10,7 @@ const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
 
 let win = null;
 let client = null; // session WordPress en cours (en mémoire seulement)
+let offlineCreds = null; // hors connexion au lancement : de quoi se reconnecter dès que le réseau revient
 
 /* ---------- Réglages enregistrés (adresse, identifiant, mot de passe chiffré) ---------- */
 
@@ -34,8 +35,18 @@ async function connect({ siteUrl, username, password }) {
   const info = await c.login();
   const categories = await c.getCategories(); // liste rechargée à chaque connexion
   client = c;
+  offlineCreds = null;
   return { ...info, categories };
 }
+
+/* Dernière session connue (sans mot de passe) : permet d'écrire hors connexion. */
+function cacheSession(result) {
+  const s = readSettings();
+  s.cache = { site: result.site, siteName: result.siteName, user: result.user, categories: result.categories };
+  writeSettings(s);
+}
+
+function isNetworkError(e) { return e && e.code === 'network'; }
 
 /* ---------- Fenêtre ---------- */
 
@@ -147,9 +158,10 @@ function handle(channel, fn) {
   });
 }
 
-function requireClient() {
-  if (!client || !client.user) throw new WpError('Vous n’êtes plus connectée. Reconnectez-vous.', { code: 'not_logged_in' });
-  return client;
+async function requireClient() {
+  if (client && client.user) return client;
+  if (offlineCreds) { const r = await connect(offlineCreds); cacheSession(r); return client; } // réseau revenu
+  throw new WpError('Vous n’êtes plus connectée. Reconnectez-vous.', { code: 'not_logged_in' });
 }
 
 handle('settings:get', async () => {
@@ -188,6 +200,7 @@ handle('wp:login', async ({ siteUrl, username, appPassword, remember, useSaved }
     if (!passwordSaved) next.autoLogin = false;
   }
   writeSettings(next);
+  cacheSession(result);
   return { ...result, remember: !!remember, passwordSaved };
 });
 
@@ -207,12 +220,32 @@ handle('wp:restore', async () => {
   if (!password) {
     throw new WpError("Le mot de passe enregistré n'a pas pu être relu sur cet ordinateur. Saisissez-le à nouveau.", { code: 'saved_password_unreadable' });
   }
-  const result = await connect({ siteUrl: s.siteUrl, username: s.username, password });
-  return { ...result, remember: true, passwordSaved: true };
+  try {
+    const result = await connect({ siteUrl: s.siteUrl, username: s.username, password });
+    cacheSession(result);
+    return { ...result, remember: true, passwordSaved: true };
+  } catch (e) {
+    // Pas de réseau : on ouvre quand même l'éditeur avec la dernière session connue.
+    if (isNetworkError(e) && s.cache && s.cache.user && s.cache.site === normalizeSiteUrl(s.siteUrl || DEFAULT_SITE)) {
+      offlineCreds = { siteUrl: s.siteUrl, username: s.username, password };
+      return { ...s.cache, offline: true, remember: true, passwordSaved: true };
+    }
+    throw e;
+  }
+});
+
+/* Hors connexion : tente de se reconnecter (appelé quand le réseau semble revenu). */
+handle('wp:reconnect', async () => {
+  if (client && client.user) return { site: client.site, siteName: client.siteName || '', user: client.user, online: true };
+  if (!offlineCreds) throw new WpError('Vous n’êtes plus connectée. Reconnectez-vous.', { code: 'not_logged_in' });
+  const result = await connect(offlineCreds);
+  cacheSession(result);
+  return { ...result, online: true };
 });
 
 handle('wp:logout', async ({ forget } = {}) => {
   client = null;
+  offlineCreds = null;
   const s = readSettings();
   s.autoLogin = false; // après « Se déconnecter », on ne se reconnecte pas tout seul au prochain lancement
   if (forget) delete s.passwordEnc;
@@ -220,15 +253,50 @@ handle('wp:logout', async ({ forget } = {}) => {
   return true;
 });
 
-handle('wp:categories', async () => requireClient().getCategories());
+handle('wp:categories', async () => (await requireClient()).getCategories());
 
 handle('wp:upload', async ({ bytes, filename, mimeType }) => {
-  const c = requireClient();
   if (!bytes || bytes.byteLength > MAX_UPLOAD_BYTES) throw new WpError("L'image est trop lourde (40 Mo maximum).");
-  return c.uploadMedia({ bytes, filename, mimeType });
+  return (await requireClient()).uploadMedia({ bytes, filename, mimeType });
 });
 
-handle('wp:saveDraft', async (post) => requireClient().saveDraft(post));
+handle('wp:saveDraft', async (post) => (await requireClient()).saveDraft(post));
+handle('wp:drafts', async () => (await requireClient()).listMyDrafts());
+handle('wp:getDraft', async (id) => (await requireClient()).getDraft(id));
+
+/* ---------- Photos HEIC (iPhone) : décodées ici, l'interface les convertit en JPEG ---------- */
+
+handle('image:decodeHeic', async (bytes) => {
+  if (!bytes || bytes.byteLength > MAX_UPLOAD_BYTES) throw new WpError("L'image est trop lourde (40 Mo maximum).");
+  let img;
+  try {
+    const decode = require('heic-decode');
+    img = await decode({ buffer: Buffer.from(bytes) });
+  } catch (e) {
+    console.error('HEIC', e);
+    throw new WpError("Cette photo HEIC n'a pas pu être lue. Sur l'iPhone, Réglages › Appareil photo › Formats › « Le plus compatible » enregistre les photos en JPEG.");
+  }
+  return { width: img.width, height: img.height, data: new Uint8Array(img.data.buffer, img.data.byteOffset, img.data.byteLength) };
+});
+
+/* ---------- Images en attente d'envoi (hors connexion) ---------- */
+
+const pending = require('./pending-images');
+const pendingDir = () => path.join(app.getPath('userData'), 'images-en-attente');
+
+handle('pending:save', async ({ bytes, filename, mimeType }) => {
+  if (!bytes || bytes.byteLength > MAX_UPLOAD_BYTES) throw new WpError("L'image est trop lourde (40 Mo maximum).");
+  return pending.save(pendingDir(), { bytes, filename, mimeType });
+});
+handle('pending:read', async (key) => pending.read(pendingDir(), key));
+handle('pending:upload', async (key) => {
+  const c = await requireClient();
+  const item = await pending.read(pendingDir(), key);
+  const media = await c.uploadMedia(item);
+  await pending.remove(pendingDir(), key);
+  return media;
+});
+handle('pending:gc', async (keep) => pending.gc(pendingDir(), keep || []));
 
 handle('open:external', async (url) => {
   // On n'ouvre que des pages du site WordPress connecté ou l'aide WordPress.

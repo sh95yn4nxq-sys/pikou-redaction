@@ -6,12 +6,34 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 
 ## [Non publié]
 
+## [0.3.0] – 2026-12-08
+
 ### Ajouté
+- **Mes brouillons** : liste des articles non publiés de l'autrice sur le site (brouillons et articles en attente
+  de relecture), pour en rouvrir un et le continuer. Titre, contenu, catégories et image mise en avant sont relus.
+  Les éléments ajoutés dans WordPress que l'application ne sait pas modifier (colonnes, tableaux, texte centré…)
+  sont affichés et **gardés tels quels** : ils ne sont jamais perdus en renvoyant l'article.
+- **Prêt à être relu** : une case envoie l'article « en attente de relecture » au lieu de « brouillon ».
+  L'équipe le repère tout de suite dans WordPress. L'application ne publie toujours rien.
+- **Texte alternatif** des images (description pour les personnes malvoyantes et les moteurs de recherche).
+- **Photos d'iPhone (HEIC)** converties automatiquement en JPEG avant l'envoi.
+- Nouveaux éléments : **citation**, **séparateur**, **vidéo YouTube** (adresse à coller) et **galerie de photos**.
+  Le contenu produit a été vérifié avec le moteur de blocs de WordPress (aucun « bloc invalide »).
+- **Aperçu** de l'article (mise en page simplifiée) et lien vers l'aperçu sur le site pour un article déjà envoyé.
+- **Compteur** de mots, de caractères et temps de lecture sous l'article.
+- **Travail hors connexion** : sans Internet, l'application s'ouvre quand même (si « Se souvenir de moi » est coché),
+  les images sont gardées sur l'ordinateur, et l'envoi demandé part tout seul au retour de la connexion,
+  même après avoir fermé puis rouvert l'application.
 - Image disque **.dmg** pour Mac (application + raccourci Applications pour l'installer par glisser-déposer),
   fabriquée avec `scripts/make-dmg.sh` (hdiutil, sur Mac). Le .zip reste publié : il sert aux mises à jour automatiques.
 
+### Modifié
+- L'heure du dernier envoi est affichée (« Brouillon enregistré sur le site à … », « Envoyé pour relecture à … »).
+- Touche Entrée sur une ligne vide d'une citation : on sort de la citation, comme dans WordPress.
+
 ### Corrigé
 - Notes de mise à jour : les sous-listes s'affichent aussi avec des puces.
+- Une coupure réseau à la connexion est signalée comme telle (et non comme « API REST introuvable »).
 
 ## [0.2.4] – 2026-11-29
 
@@ -85,7 +107,8 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 - Envoi en brouillon uniquement, mise à jour du même brouillon, refus d'écraser un article publié entre-temps.
 - Sauvegarde locale du texte en cours.
 
-[Non publié]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.4...main
+[Non publié]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.3.0...main
+[0.3.0]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.4...v0.3.0
 [0.2.4]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.3...v0.2.4
 [0.2.3]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.2...v0.2.3
 [0.2.2]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.1...v0.2.2

@@ -82,3 +82,52 @@ test("un article publié entre-temps n'est pas écrasé", async () => {
   await assert.rejects(c.saveDraft({ id: r.id, title: 'B', content: 'y' }), /n'est plus un brouillon/);
   assert.strictEqual(store.posts.get(r.id).title, 'A');
 });
+
+test('envoi « prêt à être relu » (pending) puis retour en brouillon', async () => {
+  const c = author();
+  await c.login();
+  const r = await c.saveDraft({ title: 'Relecture', content: '<!-- wp:paragraph -->\n<p>x</p>\n<!-- /wp:paragraph -->', forReview: true });
+  assert.strictEqual(r.status, 'pending');
+  assert.ok(r.previewUrl.endsWith('/?p=' + r.id + '&preview=true'));
+  const r2 = await c.saveDraft({ id: r.id, title: 'Relecture', content: 'y' });
+  assert.strictEqual(r2.status, 'draft');
+});
+
+test('mes brouillons : liste et réouverture', async () => {
+  const c = author();
+  await c.login();
+  const img = await c.uploadMedia({ bytes: Buffer.from('jpeg'), filename: 'une.jpg', mimeType: 'image/jpeg' });
+  const a = await c.saveDraft({ title: 'Premier & co', content: 'A', categories: [2, 3], featuredMedia: img.id });
+  const b = await c.saveDraft({ title: 'Second', content: 'B', forReview: true });
+  const list = await c.listMyDrafts();
+  const ids = list.map(d => d.id);
+  assert.ok(ids.includes(a.id) && ids.includes(b.id));
+  assert.strictEqual(list.find(d => d.id === b.id).status, 'pending');
+  assert.strictEqual(list.find(d => d.id === a.id).title, 'Premier & co');
+  const d = await c.getDraft(a.id);
+  assert.strictEqual(d.content, 'A');
+  assert.deepStrictEqual(d.categories, [2, 3]);
+  assert.strictEqual(d.featured.id, img.id);
+  assert.ok(d.featured.url.includes('large-une.jpg'));
+  // un article publié entre-temps ne se rouvre pas
+  store.posts.get(a.id).status = 'publish';
+  await assert.rejects(() => c.getDraft(a.id), /n'est plus un brouillon/);
+  assert.ok(!(await c.listMyDrafts()).some(x => x.id === a.id));
+});
+
+test('les articles d\'une autre autrice ne sont pas listés', async () => {
+  const c = author();
+  await c.login();
+  store.posts.set(9999, { id: 9999, author: 1234, status: 'draft', title: 'Autre', content: '' });
+  assert.ok(!(await c.listMyDrafts()).some(x => x.id === 9999));
+});
+
+test('coupure réseau signalée comme telle', async () => {
+  const c = author();
+  await c.login();
+  store.offline = true;
+  try {
+    await assert.rejects(() => c.listMyDrafts(), (e) => e.code === 'network');
+    await assert.rejects(() => author().login(), (e) => e.code === 'network');
+  } finally { store.offline = false; }
+});

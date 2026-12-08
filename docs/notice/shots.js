@@ -32,6 +32,7 @@ const out=process.argv[2], img=process.argv[3];
  await p.keyboard.type('Vin chaud, chorale de l’école et visite du Père Noël à 16 h.');
  await p.setInputFiles('#image-input',img); await p.waitForSelector('#content figure[data-wp-id]');
  await p.click('#content figcaption'); await p.keyboard.type('Les chalets de l’an dernier');
+ await p.fill('#content figure .alt-input','Chalets en bois illuminés sur la place');
  await p.click('#content figure .feature-img'); await p.waitForTimeout(300);
  await p.check('#cat-list label:has-text("Vie locale") input'); await p.check('#cat-list label:has-text("Agenda") input');
  await p.evaluate(()=>{document.querySelector('.writing').scrollTop=0; document.querySelector('.sidebar').scrollTop=0; document.getElementById('toast').hidden=true;});
@@ -43,6 +44,10 @@ const out=process.argv[2], img=process.argv[3];
  await p.click('#save-btn'); await p.waitForSelector('#draft-status.ok');
  await p.evaluate(()=>{document.querySelector('.sidebar').scrollTop=0;}); await p.waitForTimeout(300);
  await p.locator('.sidebar .card').first().screenshot({path:out+'/envoye.png'});
+ store.posts.set(990,{id:990,author:7,status:'pending',title:'Assemblée générale du comité des fêtes',content:'',modified:'2026-12-02T18:20:00'});
+ await p.click('#drafts-btn'); await p.waitForSelector('#drafts-list .draft-row'); await p.waitForTimeout(300);
+ await p.locator('#drafts-dialog').screenshot({path:out+'/brouillons.png'});
+ await p.click('#drafts-close');
  // lien
  await p.evaluate(()=>{const w=document.createTreeWalker(document.getElementById('content'),NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())&&!t.nodeValue.includes('chorale'));const i=t.nodeValue.indexOf('chorale');const r=document.createRange();r.setStart(t,i);r.setEnd(t,i+7);const s=getSelection();s.removeAllRanges();s.addRange(r);});
  await p.keyboard.press('Control+k'); await p.fill('#link-url','https://www.ecole-exemple.fr'); await p.waitForTimeout(200);

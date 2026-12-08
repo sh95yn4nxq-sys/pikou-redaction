@@ -1,4 +1,4 @@
-# Pikou Rédaction (version 0.2.4)
+# Pikou Rédaction (version 0.3.0)
 
 Petite application de bureau pour que les autrices de **pikoupanez.info** écrivent leurs articles
 sans passer par l'interface de WordPress. L'article arrive **en brouillon** sur le site ; l'équipe le relit
@@ -19,15 +19,26 @@ et le publie depuis WordPress. L'application ne peut pas publier.
   (les très grandes photos JPEG sont ramenées à 2560 px). Une légende peut être ajoutée sous l'image.
 - **Image mise en avant** : choisie depuis l'ordinateur (carte « Image mise en avant ») ou avec le bouton « ★ À la une »
   d'une image déjà dans l'article. Elle est envoyée dans la médiathèque et rattachée au brouillon.
+- **Citation, séparateur, vidéo YouTube, galerie de photos** ; **texte alternatif** des images ;
+  photos d'iPhone **HEIC** converties en JPEG avant l'envoi.
 - **Envoi en brouillon** : crée l'article en brouillon, puis le met à jour aux envois suivants. Si l'article a été publié
   ou programmé entre-temps, l'application refuse de l'écraser.
+- **Prêt à être relu** : la case envoie l'article au statut *En attente de relecture* (`pending`) au lieu de *Brouillon*.
+- **Mes brouillons** : liste des brouillons et articles en attente de l'autrice, pour en rouvrir un. Les blocs que
+  l'application ne sait pas reproduire à l'identique (colonnes, tableau, paragraphe centré…) sont gardés tels quels
+  et affichés comme « modifiables seulement dans WordPress ».
+- **Aperçu** et **compteur** de mots / temps de lecture.
+- **Hors connexion** : l'éditeur s'ouvre sans réseau (avec « Se souvenir de moi »), les images attendent dans
+  le dossier de l'application (`images-en-attente`), et l'envoi demandé part au retour du réseau.
 - **Mises à jour** : menu *Rechercher les mises à jour…* et vérification discrète au démarrage (une fois par jour).
   La nouvelle version est téléchargée depuis les Releases GitLab, son empreinte SHA-256 vérifiée, puis installée.
 - **Sauvegarde locale** : le texte est gardé sur l'ordinateur au fil de la frappe et retrouvé au prochain lancement.
 - **Lien « Voir le brouillon dans WordPress »** pour ouvrir l'article dans l'éditeur du site.
 
 Le contenu est envoyé au format **blocs Gutenberg** : `wp:paragraph`, `wp:heading` (niveaux 2 à 6),
-`wp:list` / `wp:list-item`, `wp:image` (avec l'identifiant de la médiathèque, taille « large »).
+`wp:list` / `wp:list-item`, `wp:image` (avec l'identifiant de la médiathèque, taille « large »), `wp:quote`,
+`wp:separator`, `wp:embed` (YouTube) et `wp:gallery`. Ce balisage est vérifié avec le vrai moteur de blocs
+(`@wordpress/blocks` + `@wordpress/block-library`) : voir `test/validate-gutenberg.js`.
 L'article s'ouvre donc dans l'éditeur de blocs sans « bloc classique » à convertir.
 
 ## Pourquoi l'API REST et les mots de passe d'application plutôt que wp-admin
@@ -69,11 +80,12 @@ l'en-tête `Authorization` ou une extension de sécurité.
 
 La notice illustrée pour les autrices est dans `Pikou-Redaction-notice.pdf`.
 
-**Windows** : lancer `Pikou-Redaction-0.2.4-Windows-x64-installation.exe` (si SmartScreen s'affiche : *Informations complémentaires › Exécuter quand même*). Une version sans installation est aussi fournie (`…-Windows-x64-portable.zip`, lancer `pikou-redaction.exe`).
+**Windows** : lancer `Pikou-Redaction-0.3.0-Windows-x64-installation.exe` (si SmartScreen s'affiche : *Informations complémentaires › Exécuter quand même*). Une version sans installation est aussi fournie (`…-Windows-x64-portable.zip`, lancer `pikou-redaction.exe`).
 
 **Mac (Intel ou Apple Silicon)** :
 
-1. Décompresser `Pikou-Redaction-0.2.4-mac-universel.zip`, glisser **Pikou Rédaction** dans *Applications*.
+1. Ouvrir `Pikou-Redaction-0.3.0-mac.dmg` et glisser **Pikou Rédaction** sur le raccourci *Applications*
+   (ou décompresser `Pikou-Redaction-0.3.0-mac-universel.zip`).
 2. Premier lancement : l'app n'est pas encore signée par un compte développeur Apple, macOS la bloque.
    Ouvrir **Réglages Système > Confidentialité et sécurité**, en bas : **Ouvrir quand même** à côté de « Pikou Rédaction ».
    (Autre possibilité dans le Terminal : `xattr -dr com.apple.quarantine "/Applications/Pikou Rédaction.app"`.)
@@ -89,7 +101,7 @@ Prérequis : Node.js 20 ou plus.
 ```bash
 npm install
 npm start                  # lance l'app
-npm test                   # tests (conversion Gutenberg + dialogue avec WordPress)
+npm test                   # tests (conversion Gutenberg, dialogue avec WordPress, mises à jour, images en attente)
 npm run mock               # faux WordPress local sur http://localhost:8787
 ```
 
@@ -97,8 +109,13 @@ Avec le faux WordPress : dans l'app, ouvrir « Adresse du site » et mettre `htt
 identifiant `autrice`, mot de passe `abcd efgh ijkl mnop qrst uvwx` (ou `contributrice` / `zzzz zzzz zzzz zzzz zzzz zzzz`
 pour tester un compte sans droit d'envoi d'images). Aucun appel n'est fait au vrai site.
 
-Test de bout en bout (pilote l'app et vérifie le brouillon reçu) : `node test/e2e.js chemin/photo.jpg`
-(nécessite Playwright ; sous Linux sans écran, préfixer par `xvfb-run`).
+Tests de bout en bout (pilotent l'app et vérifient l'article reçu) : `node test/e2e.js chemin/photo.jpg` et
+`node test/e2e-redaction.js photo.jpg image.png photo.heic` (nouveautés 0.3.0, hors connexion compris).
+Nécessitent Playwright ; sous Linux sans écran, préfixer par `xvfb-run`.
+
+Validation du balisage par le moteur de blocs de WordPress (dépendances à part, dans un dossier séparé) :
+`npm i @wordpress/blocks @wordpress/block-library global-jsdom jsdom react react-dom` puis
+`node test/validate-gutenberg.js article.html`.
 
 ### Construire
 
@@ -124,7 +141,7 @@ Installateur Windows (installation par utilisateur, sans droits administrateur, 
 désinstallation depuis les Paramètres) : avec NSIS (`makensis`),
 
 ```bash
-makensis -DVERSION=0.2.4 -DSRC=<dossier dist/…-win32-x64> -DOUT=Pikou-Redaction-installation.exe \
+makensis -DVERSION=0.3.0 -DSRC=<dossier dist/…-win32-x64> -DOUT=Pikou-Redaction-installation.exe \
          -DICON=build/icon.ico scripts/installer-windows.nsi
 ```
 
@@ -148,6 +165,7 @@ src/main.js             fenêtre, menus en français, échanges avec l'interface
 src/preload.js          les seules fonctions accessibles à l'interface
 src/wp-client.js        dialogue avec l'API REST (connexion, catégories, médias, brouillons)
 src/updater.js          mises à jour depuis les Releases GitLab (vérification, téléchargement, installation)
+src/pending-images.js   images gardées hors connexion en attendant l'envoi
 src/renderer/           interface (HTML/CSS/JS sans framework)
 src/renderer/gutenberg.js  conversion du contenu en blocs Gutenberg (testée)
 test/                   tests et faux WordPress
@@ -162,7 +180,7 @@ le même moteur d'affichage (Chromium) partout, donc un éditeur qui se comporte
 et une construction possible sans compiler de Rust. Contrepartie : l'app pèse environ 100 Mo.
 
 Sécurité : isolation de contexte, bac à sable, pas d'accès Node dans l'interface, politique de sécurité du contenu stricte,
-liens ouverts dans le navigateur, le statut `draft` est imposé dans `wp-client.js`.
+liens ouverts dans le navigateur, seuls les statuts `draft` et `pending` sont possibles (imposés dans `wp-client.js`).
 
 ## Historique
 

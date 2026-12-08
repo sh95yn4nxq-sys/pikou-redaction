@@ -64,7 +64,9 @@
       <span id="site-name">pikoupanez.info</span>
     </div>
     <div class="topbar-actions">
+      <span id="offline-badge" class="badge offline" hidden title="L'application réessaie toute seule. Vous pouvez continuer à écrire et à ajouter des images.">Hors connexion</span>
       <span id="user-name" class="muted"></span>
+      <button id="drafts-btn" type="button">Mes brouillons</button>
       <button id="new-btn" type="button">Nouvel article</button>
       <button id="logout-btn" type="button" class="ghost">Se déconnecter</button>
     </div>
@@ -90,15 +92,21 @@
         <span class="sep"></span>
         <button type="button" data-cmd="insertUnorderedList" title="Liste à puces" aria-label="Liste à puces">• Liste</button>
         <button type="button" data-cmd="insertOrderedList" title="Liste numérotée" aria-label="Liste numérotée">1. Liste</button>
+        <button type="button" id="quote-btn" title="Citation" aria-label="Citation">❝ Citation</button>
+        <button type="button" id="sep-btn" title="Ligne de séparation" aria-label="Séparateur">― Séparateur</button>
         <span class="sep"></span>
         <button type="button" id="image-btn" title="Ajouter une image" aria-label="Ajouter une image">🖼 Image</button>
-        <input id="image-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif" multiple hidden>
+        <input id="image-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,.heic,.heif" multiple hidden>
+        <button type="button" id="gallery-btn" title="Galerie de photos (plusieurs images côte à côte)" aria-label="Galerie de photos">▦ Galerie</button>
+        <input id="gallery-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,.heic,.heif" multiple hidden>
+        <button type="button" id="video-btn" title="Vidéo YouTube" aria-label="Vidéo YouTube">▶ Vidéo</button>
         <span class="spacer"></span>
         <button type="button" data-cmd="undo" title="Annuler" aria-label="Annuler">↶</button>
         <button type="button" data-cmd="redo" title="Rétablir" aria-label="Rétablir">↷</button>
       </div>
 
       <div id="content" class="content" contenteditable="true" spellcheck="true" aria-label="Contenu de l'article" data-placeholder="Écrivez votre article ici… Vous pouvez aussi coller un texte depuis Word ou Google Docs, ou glisser des photos."></div>
+      <p id="counter" class="counter" aria-live="off"></p>
     </section>
 
     <aside class="sidebar">
@@ -107,9 +115,11 @@
         <p id="draft-status" class="status">Pas encore envoyé sur le site.</p>
         <p id="local-status" class="hint">Votre texte est gardé sur cet ordinateur au fur et à mesure.</p>
         <p id="save-error" class="error" role="alert" hidden></p>
+        <label class="check ready"><input id="ready-check" type="checkbox"> <span>Mon article est prêt à être relu</span></label>
         <button id="save-btn" class="primary big" type="button">Envoyer en brouillon</button>
+        <button id="preview-btn" type="button" class="wide">Aperçu de l'article</button>
         <button id="open-wp" class="link" type="button" hidden>Voir le brouillon dans WordPress</button>
-        <p class="hint">L'article n'est jamais publié par l'application : il arrive en <b>brouillon</b>, l'équipe du site le relit et le publie.</p>
+        <p class="hint">L'article n'est jamais publié par l'application. Il arrive en <b>brouillon</b> ; cochez « prêt à être relu » quand vous avez fini : l'équipe le voit « en attente de relecture », le relit et le publie.</p>
       </div>
       <div class="card">
         <h2>Image mise en avant</h2>
@@ -150,6 +160,45 @@
       <button value="ok" class="primary" id="link-ok">Valider</button>
     </div>
   </form>
+</dialog>
+
+<!-- Mes brouillons -->
+<dialog id="drafts-dialog" class="wide-dialog">
+  <h2>Mes articles non publiés</h2>
+  <p class="hint">Les brouillons et articles en attente de relecture que vous avez envoyés sur le site.</p>
+  <div id="drafts-list" class="drafts-list"></div>
+  <div class="dialog-actions">
+    <span class="spacer"></span>
+    <button type="button" id="drafts-close">Fermer</button>
+  </div>
+</dialog>
+
+<!-- Vidéo YouTube -->
+<dialog id="video-dialog">
+  <form method="dialog" id="video-form">
+    <h2>Ajouter une vidéo YouTube</h2>
+    <label for="video-url">Adresse de la vidéo</label>
+    <input id="video-url" type="text" placeholder="https://www.youtube.com/watch?v=…" spellcheck="false">
+    <p class="hint">Sur YouTube : bouton « Partager », puis « Copier ».</p>
+    <p id="video-error" class="error" hidden>Ce n'est pas une adresse de vidéo YouTube.</p>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button value="cancel" type="button" id="video-cancel">Annuler</button>
+      <button value="ok" class="primary">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Aperçu -->
+<dialog id="preview-dialog" class="preview-dialog">
+  <div class="preview-bar">
+    <b>Aperçu</b>
+    <span class="hint">Mise en page simplifiée : le site applique ensuite son propre style.</span>
+    <span class="spacer"></span>
+    <button type="button" id="preview-site" class="ghost" hidden>Aperçu sur le site</button>
+    <button type="button" id="preview-close" class="primary">Fermer</button>
+  </div>
+  <article id="preview-article" class="preview-article"></article>
 </dialog>
 
 <!-- Confirmation -->

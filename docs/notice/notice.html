@@ -41,7 +41,7 @@
   <img src="logo.png" alt="">
   <div>
     <h1>Pikou Rédaction</h1>
-    <p>Notice d'utilisation pour écrire et envoyer vos articles à pikoupanez.info · version 0.2.4</p>
+    <p>Notice d'utilisation pour écrire et envoyer vos articles à pikoupanez.info · version 0.3.0</p>
   </div>
 </div>
 
@@ -70,8 +70,8 @@
     <div>
       <h3>Sur Mac</h3>
       <ol>
-        <li>Double-cliquez sur le fichier <b>.zip</b> reçu : l'application <b>Pikou Rédaction</b> apparaît.</li>
-        <li>Glissez-la dans le dossier <b>Applications</b>.</li>
+        <li>Double-cliquez sur le fichier <b>.dmg</b> reçu : une fenêtre s'ouvre avec l'application <b>Pikou Rédaction</b> et un raccourci <b>Applications</b>.</li>
+        <li>Glissez l'application sur le raccourci <b>Applications</b>, puis éjectez le disque « Pikou Rédaction ».</li>
         <li>Au premier lancement, le Mac affiche un message de sécurité. Fermez-le, ouvrez <b>Réglages Système › Confidentialité et sécurité</b>, descendez et cliquez sur <b>Ouvrir quand même</b>.</li>
       </ol>
       <p class="small">Cette étape n'est nécessaire qu'une fois.</p>
@@ -121,7 +121,11 @@
     <tr><td><i>I</i> (italique) <span class="key">⌘ I</span> / <span class="key">Ctrl I</span></td><td>Sélectionnez des mots puis cliquez.</td></tr>
     <tr><td><b>Lien</b> <span class="key">⌘ K</span> / <span class="key">Ctrl K</span></td><td>Sélectionnez les mots, cliquez sur <b>Lien</b>, collez l'adresse de la page (https://…) puis <b>Valider</b>. Pour enlever un lien, cliquez dedans puis <b>Lien › Retirer le lien</b>.</td></tr>
     <tr><td><b>• Liste</b> et <b>1. Liste</b></td><td>Liste à puces ou numérotée. Appuyez deux fois sur Entrée pour en sortir.</td></tr>
+    <tr><td><b>❝ Citation</b></td><td>Met la ligne du curseur en citation. Appuyez deux fois sur Entrée pour en sortir.</td></tr>
+    <tr><td><b>― Séparateur</b></td><td>Ajoute une ligne de séparation entre deux parties.</td></tr>
     <tr><td><b>Image</b></td><td>Ajoute une photo à l'endroit du curseur (voir plus bas).</td></tr>
+    <tr><td><b>▦ Galerie</b></td><td>Plusieurs photos côte à côte : choisissez-les toutes d'un coup. <b>+ Ajouter des photos</b> complète la galerie.</td></tr>
+    <tr><td><b>▶ Vidéo</b></td><td>Collez l'adresse d'une vidéo YouTube (sur YouTube : <b>Partager › Copier</b>).</td></tr>
     <tr><td><b>↶ ↷</b></td><td>Annuler ou rétablir la dernière modification.</td></tr>
   </table>
   <div class="tip"><b>Vous écrivez dans Word ou Google Docs ?</b> Copiez votre texte et collez-le dans l'application. Les titres, le gras, l'italique, les liens et les listes sont gardés ; les polices et couleurs sont retirées pour respecter le style du site.</div>
@@ -138,7 +142,8 @@
         <li><b>coller</b> une image copiée.</li>
       </ul>
       <p>La photo part aussitôt dans la médiathèque du site ; attendez la fin de l'envoi avant d'envoyer l'article. Les très grandes photos sont réduites automatiquement.</p>
-      <p>Sous chaque photo, cliquez sur <b>Légende (facultatif)</b> pour écrire une légende. Le bouton <b>Retirer</b> enlève la photo de l'article.</p>
+      <p>Sous chaque photo, cliquez sur <b>Légende (facultatif)</b> pour écrire une légende. La case <b>Description de l'image</b> dit en quelques mots ce que montre la photo : elle est lue aux personnes malvoyantes et aide le référencement. Le bouton <b>Retirer</b> enlève la photo de l'article.</p>
+      <p class="small">Les photos d'iPhone au format HEIC sont converties toutes seules en JPEG.</p>
       <h3>L'image mise en avant</h3>
       <p>C'est l'image qui illustre l'article en tête de page et sur la page d'accueil. Deux façons de la choisir :</p>
       <ul>
@@ -161,12 +166,24 @@
         <li>Cliquez sur <span class="btn">Envoyer en brouillon</span>.</li>
         <li>Le message <b>« Brouillon enregistré sur le site »</b> s'affiche en vert : c'est fait.</li>
         <li>Vous pouvez continuer à corriger : le bouton devient <b>Mettre à jour le brouillon</b> et remplace la version envoyée.</li>
+        <li>Quand l'article est terminé, cochez <b>Mon article est prêt à être relu</b> et cliquez sur <span class="btn">Envoyer pour relecture</span> : l'équipe le voit « en attente de relecture ».</li>
       </ol>
+      <p><b>Aperçu de l'article</b> montre l'article mis en page avant l'envoi. Sous le texte, un compteur indique le nombre de mots et le temps de lecture.</p>
       <p><b>Voir le brouillon dans WordPress</b> ouvre l'article sur le site dans votre navigateur.</p>
       <p>Pour écrire un autre article, cliquez sur <b>Nouvel article</b> en haut à droite. L'article précédent reste sur le site.</p>
     </div>
     <div style="flex: .6"><img class="shot" src="envoye.png" alt="" style="max-width: 80%"></div>
   </div>
+  <h3>Reprendre un article : Mes brouillons</h3>
+  <div class="row">
+    <div>
+      <p>Le bouton <b>Mes brouillons</b>, en haut à droite, liste vos articles envoyés mais pas encore publiés. Cliquez sur <b>Ouvrir</b> pour continuer l'un d'eux.</p>
+      <p class="small">Si l'équipe a ajouté dans WordPress un élément que l'application ne sait pas modifier (colonnes, tableau…), il apparaît dans un cadre pointillé : il est gardé tel quel quand vous renvoyez l'article.</p>
+    </div>
+    <div style="flex: 1.1"><img class="shot" src="brouillons.png" alt=""></div>
+  </div>
+  <h3>Sans Internet</h3>
+  <p>Dans le train ou sans réseau, l'application s'ouvre quand même (si « Se souvenir de moi » est coché) : un badge <b>Hors connexion</b> s'affiche. Écrivez et ajoutez vos photos normalement, puis cliquez sur <b>Envoyer</b> : l'article partira <b>tout seul</b> dès le retour d'Internet, même si vous avez fermé l'application entre-temps.</p>
   <h3>Mettre à jour l'application</h3>
   <p>Quand une nouvelle version existe, l'application le propose d'elle-même au lancement. Vous pouvez aussi vérifier avec le menu <b>Aide › Rechercher les mises à jour…</b> Cliquez sur <b>Télécharger et installer</b>, puis <b>Installer et redémarrer</b> : votre texte en cours est gardé.</p>
   <p class="small">Sur Mac, l'application doit se trouver dans le dossier Applications pour se mettre à jour seule.</p>
@@ -178,7 +195,7 @@
   <table>
     <tr><th style="width: 38%">Message</th><th>Que faire</th></tr>
     <tr><td>Identifiant ou mot de passe d'application incorrect</td><td>Vérifiez l'identifiant. Recollez le mot de passe d'application (pas votre mot de passe habituel). S'il a été supprimé, créez-en un nouveau (étape 1).</td></tr>
-    <tr><td>Impossible de joindre le site</td><td>Vérifiez la connexion Internet, puis réessayez.</td></tr>
+    <tr><td>Impossible de joindre le site</td><td>Vérifiez la connexion Internet. Vos articles en cours sont gardés et partiront au retour du réseau.</td></tr>
     <tr><td>Votre compte n'a pas le droit d'envoyer des images</td><td>Demandez à l'administrateur de vous donner le rôle <b>Auteur</b>.</td></tr>
     <tr><td>Cet article n'est plus un brouillon sur le site</td><td>L'article a déjà été publié. Voir l'encadré ci-dessus.</td></tr>
     <tr><td>Sur Mac : « Pikou Rédaction souhaite utiliser vos informations confidentielles… »</td><td>C'est le trousseau du Mac qui garde votre mot de passe. Tapez le mot de passe de session du Mac puis cliquez sur <b>Toujours autoriser</b>. Le message peut revenir une fois après chaque mise à jour de l'application.</td></tr>

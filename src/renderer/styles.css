@@ -156,3 +156,92 @@ img.logo { background: #fff; border: 1px solid var(--line); object-fit: contain;
 
 .boot { min-height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; }
 .boot .logo { width: 64px; height: 64px; border-radius: 16px; }
+
+/* ---- 0.3.0 ---- */
+.badge { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+.badge.offline { background: #fde68a; color: #713f12; }
+.counter { max-width: 760px; color: var(--muted); font-size: 13px; margin: 4px 0 0; border-top: 1px solid var(--line); padding-top: 8px; }
+button.wide { width: 100%; margin-top: 8px; }
+label.check.ready { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 14px; cursor: pointer; }
+label.check.ready input { margin-top: 3px; }
+.status.pending { color: #8a5a00; }
+@media (prefers-color-scheme: dark) { .status.pending { color: #f6c453; } .badge.offline { background: #5a4410; color: #fde68a; } }
+
+.content blockquote { margin: 1em 0; padding: 4px 0 4px 18px; border-left: 4px solid var(--accent); font-style: italic; }
+.content blockquote cite { display: block; font-style: normal; font-size: 14px; color: var(--muted); }
+.content hr { border: 0; border-top: 2px solid var(--line); margin: 1.6em auto; width: 40%; }
+
+.content .alt-input {
+  width: 100%; margin-top: 4px; font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  border: 1px dashed var(--line); background: transparent; border-radius: 6px; padding: 5px 8px; user-select: text;
+}
+.content .alt-input:placeholder-shown { border-color: #e0a96d; }
+.content .pending-badge {
+  position: absolute; top: 8px; left: 8px; background: #fde68a; color: #713f12; border-radius: 6px; padding: 3px 8px;
+  font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.content .block-btn {
+  position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.65); color: #fff; border: 0; border-radius: 6px;
+  font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.content figure.pk-embed { border-radius: 8px; overflow: hidden; }
+.content figure.pk-embed .thumb { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+.content figure.pk-embed .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; opacity: .85; }
+.content figure.pk-embed .play {
+  position: absolute; inset: 0; display: grid; place-items: center; color: #fff;
+  font: 700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-shadow: 0 1px 6px rgba(0,0,0,.7);
+}
+
+.content figure.pk-gallery { border: 1px dashed var(--line); border-radius: 8px; padding: 8px; }
+.content .pk-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.content .pk-gallery-grid figure { margin: 0; }
+.content .pk-gallery-grid figure img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.content .pk-gallery-grid figure.uploading { min-height: 0; aspect-ratio: 1; }
+.content .pk-gallery-grid .remove-item {
+  position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.65); color: #fff; border: 0; border-radius: 6px; padding: 2px 8px;
+}
+.content .pk-gallery-grid .pending-badge { top: 4px; left: 4px; font-size: 11px; }
+.content .gallery-actions { display: flex; gap: 8px; margin-top: 8px; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.content .gallery-actions button { padding: 4px 10px; }
+
+.content .pk-raw {
+  margin: 1em 0; padding: 10px 12px; border: 1px dashed var(--muted); border-radius: 8px; position: relative; user-select: none;
+  font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); background: var(--surface);
+}
+.content .pk-raw .raw-label { font-weight: 600; margin: 0 90px 4px 0; }
+.content .pk-raw .raw-preview { color: var(--text); white-space: pre-wrap; max-height: 6.5em; overflow: hidden; }
+
+dialog.wide-dialog { width: min(640px, 94vw); }
+.drafts-list { margin-top: 12px; max-height: 60vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.drafts-list .draft-row { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.drafts-list .draft-row.current { border-color: var(--accent); background: var(--accent-soft); }
+.drafts-list .draft-title { font-weight: 600; }
+.drafts-list .draft-meta { font-size: 13px; color: var(--muted); }
+.drafts-list .draft-info { flex: 1; min-width: 0; }
+.tag { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--line); color: var(--text); margin-right: 6px; }
+.tag.pending { background: #fde68a; color: #713f12; }
+
+dialog.preview-dialog { width: min(900px, 96vw); height: 90vh; padding: 0; display: none; flex-direction: column; }
+dialog.preview-dialog[open] { display: flex; }
+.preview-bar { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.preview-bar .hint { margin: 0; }
+.preview-article { overflow: auto; padding: 32px clamp(16px, 6vw, 72px) 64px; font: 18px/1.7 Georgia, "Times New Roman", serif; }
+.preview-article h1 { font: 700 34px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0 0 8px; }
+.preview-article .meta { color: var(--muted); font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin-bottom: 20px; }
+.preview-article .featured { width: 100%; max-height: 420px; object-fit: cover; border-radius: 8px; margin-bottom: 24px; }
+.preview-article h2, .preview-article h3, .preview-article h4, .preview-article h5, .preview-article h6 { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.preview-article figure { margin: 1.2em 0; }
+.preview-article figure img { max-width: 100%; border-radius: 6px; display: block; }
+.preview-article figcaption { font: 14px -apple-system, sans-serif; color: var(--muted); padding-top: 6px; }
+.preview-article blockquote { border-left: 4px solid var(--accent); margin: 1em 0; padding-left: 18px; font-style: italic; }
+.preview-article hr { border: 0; border-top: 2px solid var(--line); width: 40%; margin: 2em auto; }
+.preview-article a { color: var(--accent); }
+.preview-article .pk-gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.preview-article .pk-gallery-grid figure { margin: 0; }
+.preview-article .pk-gallery-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.preview-article .pk-embed .thumb { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+.preview-article .pk-embed .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.preview-article .pk-embed .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 700 20px sans-serif; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+.preview-article .pk-raw { border: 1px dashed var(--muted); border-radius: 8px; padding: 10px; color: var(--muted); font: 14px sans-serif; }
+.preview-article .empty { color: var(--muted); font-style: italic; }
