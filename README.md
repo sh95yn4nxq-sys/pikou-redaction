@@ -34,7 +34,8 @@ et le publie depuis WordPress. L'application ne peut pas publier.
   le dossier de l'application (`images-en-attente`), et l'envoi demandé part au retour du réseau.
 - **Mises à jour** : menu *Rechercher les mises à jour…* et vérification discrète au démarrage (une fois par jour).
   La nouvelle version est téléchargée depuis les Releases GitHub, son empreinte SHA-256 vérifiée, puis installée.
-  (La 0.3.1 regarde aussi GitLab, l'ancien dépôt, le temps de la transition ; les versions suivantes, GitHub seulement.)
+  (La 0.3.1 regardait aussi GitLab, l'ancien dépôt, le temps de la transition ; depuis la 0.3.2, GitHub seulement.
+  Les « Pre-release » GitHub ne sont jamais proposées en mise à jour automatique.)
 - **Sauvegarde locale** : le texte est gardé sur l'ordinateur au fil de la frappe et retrouvé au prochain lancement.
 - **Lien « Voir le brouillon dans WordPress »** pour ouvrir l'article dans l'éditeur du site.
 
@@ -174,7 +175,7 @@ et/ou `PIKOU_UPDATE_GITLAB_API` remplacent les dépôts réels par un faux serve
 src/main.js             fenêtre, menus en français, échanges avec l'interface, mot de passe chiffré
 src/preload.js          les seules fonctions accessibles à l'interface
 src/wp-client.js        dialogue avec l'API REST (connexion, catégories, médias, brouillons)
-src/updater.js          mises à jour depuis les Releases GitHub (+ GitLab en 0.3.1) : vérification, téléchargement, installation
+src/updater.js          mises à jour depuis les Releases GitHub (+ GitLab en 0.3.1 seulement) : vérification, téléchargement, installation
 src/pending-images.js   images gardées hors connexion en attendant l'envoi
 src/renderer/           interface (HTML/CSS/JS sans framework)
 src/renderer/gutenberg.js  conversion du contenu en blocs Gutenberg (testée)

@@ -151,9 +151,9 @@ test('Windows : installée oui, portable non', () => {
 
 /* ---------- Deux dépôts : GitHub (préféré) et GitLab ---------- */
 
-test('dépôts par défaut : GitHub d’abord, puis GitLab', () => {
+test('dépôt par défaut : GitHub seulement (depuis la 0.3.2)', () => {
   const { configuredSources, DEFAULT_SOURCES, TEST_MODE } = U();
-  assert.deepStrictEqual(configuredSources({}).map((s) => s.kind), ['github', 'gitlab']);
+  assert.deepStrictEqual(configuredSources({}).map((s) => s.kind), ['github']);
   assert.strictEqual(configuredSources({}), DEFAULT_SOURCES);
   assert.match(DEFAULT_SOURCES[0].api, /api\.github\.com\/repos\/stephgauthier56\/pikou-redaction$/);
   assert.strictEqual(TEST_MODE, true);

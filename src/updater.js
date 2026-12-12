@@ -21,11 +21,10 @@ const { spawn, spawnSync } = require('node:child_process');
 
 /*
  * Dépôts interrogés, par ordre de préférence.
- * 0.3.1 : GitHub + GitLab (transition). À partir de 0.3.2 : supprimer la ligne GitLab.
+ * 0.3.1 : GitHub + GitLab (transition). Depuis la 0.3.2 : GitHub seulement (GitLab reste lisible pour les tests).
  */
 const DEFAULT_SOURCES = [
-  { kind: 'github', api: 'https://api.github.com/repos/stephgauthier56/pikou-redaction', page: 'https://github.com/stephgauthier56/pikou-redaction/releases' },
-  { kind: 'gitlab', api: 'https://gitlab.com/api/v4/projects/89604167', page: 'https://gitlab.com/stephgauthier56390/pikou-redaction/-/releases' }
+  { kind: 'github', api: 'https://api.github.com/repos/stephgauthier56/pikou-redaction', page: 'https://github.com/stephgauthier56/pikou-redaction/releases' }
 ];
 
 /* Tests : PIKOU_UPDATE_GITHUB_API / PIKOU_UPDATE_GITLAB_API remplacent les dépôts réels (seuls ceux-là sont interrogés). */
