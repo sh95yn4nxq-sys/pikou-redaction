@@ -245,3 +245,27 @@ dialog.preview-dialog[open] { display: flex; }
 .preview-article .pk-embed .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 700 20px sans-serif; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
 .preview-article .pk-raw { border: 1px dashed var(--muted); border-radius: 8px; padding: 10px; color: var(--muted); font: 14px sans-serif; }
 .preview-article .empty { color: var(--muted); font-style: italic; }
+
+/* ---- 0.3.2 : encadré coloré et image à côté du texte ---- */
+/* Mêmes couleurs que les encadrés du site (palette du thème : orange, texte et liens blancs). */
+.content section.pk-box, .preview-article section.pk-box {
+  background: #ff6f43; color: #fff; padding: 18px 22px; margin: 1.2em 0; border-radius: 4px;
+}
+.content section.pk-box a, .preview-article section.pk-box a { color: #fff; }
+.content section.pk-box h2, .content section.pk-box h3, .content section.pk-box h4,
+.content section.pk-box h5, .content section.pk-box h6 { color: #fff; }
+.content section.pk-box > :first-child { margin-top: 0; }
+.content section.pk-box > :last-child { margin-bottom: 0; }
+.content section.pk-box { caret-color: #fff; }
+
+.content .pk-cols, .preview-article .pk-cols { display: flex; gap: 20px; margin: 1.2em 0; align-items: flex-start; flex-wrap: wrap; }
+.content .pk-cols.pk-image-right, .preview-article .pk-cols.pk-image-right { flex-direction: row-reverse; }
+.content .pk-cols { border: 1px dashed var(--line); border-radius: 8px; padding: 10px; }
+.content .pk-col-image, .preview-article .pk-col-image { flex: 1 1 0; min-width: 0; }
+.content .pk-col-image figure, .preview-article .pk-col-image figure { margin: 0; }
+.content .pk-col-text, .preview-article .pk-col-text { flex: 1 1 0; min-width: 0; outline: none; }
+.content .pk-col-text > :first-child { margin-top: 0; }
+.content .pk-col-text:focus-within { box-shadow: 0 0 0 2px var(--accent-soft); border-radius: 4px; }
+.content .cols-actions { flex-basis: 100%; display: flex; gap: 8px; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.content .cols-actions button { padding: 4px 10px; }
+.content .cols-missing { color: var(--danger); font: 14px sans-serif; }

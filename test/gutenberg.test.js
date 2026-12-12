@@ -147,3 +147,52 @@ test('image envoyée dans WordPress : identifiant lu dans la classe wp-image-N',
   assert.strictEqual(b.type, 'image');
   assert.strictEqual(b.id, 77);
 });
+
+test('encadré coloré (bannière) : bloc Bannière orange avec titres, texte et listes', () => {
+  const out = gb('<p>Avant</p><section class="pk-box"><h3>Quel est ton côté Pikoù Panez ?</h3><p>L’<b>audace</b> <a href="https://a.fr">ici</a></p><ul><li>Tél. 06</li></ul><hr></section><p>Après</p>');
+  assert.ok(out.includes('<!-- wp:cover {"overlayColor":"palette-color-1","isUserOverlayColor":true,"style":{"elements":{"link":{"color":{"text":"var:preset|color|palette-color-8"}}}},"layout":{"type":"constrained"}} -->\n<div class="wp-block-cover has-link-color"><span aria-hidden="true" class="wp-block-cover__background has-palette-color-1-background-color has-background-dim-100 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:heading {"level":3} -->'), out);
+  assert.ok(out.includes('<!-- /wp:list --></div></div>\n<!-- /wp:cover -->'), out);
+  assert.ok(!out.includes('wp:separator'));
+  assert.strictEqual(out.split('<!-- wp:paragraph -->').length - 1, 3);
+});
+
+test('encadré vide : ignoré', () => {
+  assert.strictEqual(gb('<section class="pk-box"><p><br></p></section>'), '');
+});
+
+test('image à côté du texte : deux colonnes, image à gauche ou à droite', () => {
+  const html = (cls) => '<div class="pk-cols' + cls + '" contenteditable="false"><div class="pk-col-image"><figure data-wp-id="7"><img src="https://s/7.jpg" alt="Romain"><figcaption></figcaption><input class="alt-input"><button class="feature-img">★</button></figure></div>' +
+    '<div class="pk-col-text" contenteditable="true"><p>Si vous fréquentez le marché…</p><h6>Note</h6></div><div class="cols-actions"><button class="block-btn">Inverser</button></div></div>';
+  const left = gb(html(''));
+  assert.ok(left.startsWith('<!-- wp:columns -->\n<div class="wp-block-columns"><!-- wp:column -->\n<div class="wp-block-column"><!-- wp:image {"id":7,"sizeSlug":"large","linkDestination":"none"} -->'), left);
+  assert.ok(left.includes('<!-- /wp:image --></div>\n<!-- /wp:column -->\n\n<!-- wp:column -->\n<div class="wp-block-column"><!-- wp:paragraph -->\n<p>Si vous fréquentez le marché…</p>'), left);
+  assert.ok(left.endsWith('<!-- /wp:heading --></div>\n<!-- /wp:column --></div>\n<!-- /wp:columns -->'), left);
+  const right = gb(html(' pk-image-right'));
+  assert.ok(right.indexOf('wp:paragraph') < right.indexOf('wp:image'), right);
+  // sans image (pas encore envoyée) : seulement le texte
+  const noImg = gb('<div class="pk-cols"><div class="pk-col-image"><figure class="uploading"><div class="progress">Envoi…</div></figure></div><div class="pk-col-text"><p>Texte</p></div></div>');
+  assert.strictEqual(noImg, '<!-- wp:paragraph -->\n<p>Texte</p>\n<!-- /wp:paragraph -->');
+});
+
+test('encadré et image à côté du texte : se rouvrent modifiables et à l\'identique', () => {
+  const html = '<section class="pk-box"><h3>Contact et infos :</h3><p>Marché le samedi</p><ul><li><a href="mailto:a@b.fr">a@b.fr</a></li></ul></section>' +
+    '<div class="pk-cols pk-image-right"><div class="pk-col-image"><figure data-wp-id="9"><img src="https://s/9.jpg" alt="x"><figcaption>Lég</figcaption></figure></div><div class="pk-col-text"><p>Un</p><p>Deux</p></div></div>' +
+    '<div class="pk-cols"><div class="pk-col-image"><figure data-wp-id="10"><img src="https://s/10.jpg" alt=""></figure></div><div class="pk-col-text"><p><br></p></div></div>';
+  const markup = gb(html);
+  const back = G.fromGutenberg(markup, parseHtml);
+  assert.deepStrictEqual(back.map(b => b.type), ['cover', 'columns', 'columns']);
+  assert.deepStrictEqual(back[0].blocks.map(b => b.type), ['heading', 'paragraph', 'list']);
+  assert.strictEqual(back[1].imageRight, true);
+  assert.strictEqual(back[1].image.id, 9);
+  assert.strictEqual(back[2].blocks.length, 0);
+  assert.strictEqual(G.toGutenberg(back), markup);
+  assert.ok(G.toEditorHtml([back[0]]).startsWith('<section class="pk-box"><h3>Contact et infos :</h3>'));
+});
+
+test('bannière ou colonnes faites dans WordPress : gardées telles quelles', () => {
+  const siteCover = '<!-- wp:cover {"overlayColor":"palette-color-1","isUserOverlayColor":true,"minHeight":338,"layout":{"type":"constrained"}} -->\n<div class="wp-block-cover" style="min-height:338px"><span aria-hidden="true" class="wp-block-cover__background has-palette-color-1-background-color has-background-dim-100 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:paragraph -->\n<p>Texte</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:cover -->';
+  const threeCols = '<!-- wp:columns -->\n<div class="wp-block-columns"><!-- wp:column -->\n<div class="wp-block-column"></div>\n<!-- /wp:column -->\n\n<!-- wp:column -->\n<div class="wp-block-column"></div>\n<!-- /wp:column -->\n\n<!-- wp:column -->\n<div class="wp-block-column"></div>\n<!-- /wp:column --></div>\n<!-- /wp:columns -->';
+  const back = G.fromGutenberg(siteCover + '\n\n' + threeCols, parseHtml);
+  assert.deepStrictEqual(back.map(b => b.type), ['raw', 'raw']);
+  assert.strictEqual(G.toGutenberg(back), siteCover + '\n\n' + threeCols);
+});

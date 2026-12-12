@@ -234,11 +234,12 @@
     let textHtml = '';
     const flush = () => { if (textHtml) { els.content.append(parseHtml(textHtml)); textHtml = ''; } };
     for (const b of blocks) {
-      if (['paragraph', 'heading', 'list', 'quote', 'separator'].includes(b.type)) { textHtml += G.toEditorHtml([b]); continue; }
+      if (['paragraph', 'heading', 'list', 'quote', 'separator', 'cover'].includes(b.type)) { textHtml += G.toEditorHtml([b]); continue; }
       flush();
       if (b.type === 'image') els.content.append(buildFigure(b));
       else if (b.type === 'embed') els.content.append(buildEmbed(b.url, b.caption));
       else if (b.type === 'gallery') els.content.append(buildGallery(b.images));
+      else if (b.type === 'columns') els.content.append(buildColumns(b));
       else if (b.type === 'raw') els.content.append(buildRaw(b.raw, b.name));
     }
     flush();
@@ -408,7 +409,36 @@
       btn.classList.toggle('active', on);
     });
     $('quote-btn').classList.toggle('active', !!currentQuote());
+    $('box-btn').classList.toggle('active', !!currentBox());
   }
+
+  /** Élément le plus proche du curseur correspondant au sélecteur, dans l'article. */
+  function closestAtCaret(selector) {
+    const sel = selectionInContent();
+    if (!sel) return null;
+    const n = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentNode);
+    return n && n.closest ? n.closest(selector) : null;
+  }
+  function currentBox() { return closestAtCaret('section.pk-box'); }
+
+  /**
+   * Dans un encadré ou une colonne, Chromium place parfois une liste dans un paragraphe (<p><ul>…</ul></p>) :
+   * on remet les éléments à plat, sans déplacer le curseur.
+   */
+  function fixNesting() {
+    for (const p of Array.from(els.content.querySelectorAll('section.pk-box p, .pk-col-text p'))) {
+      if (!Array.from(p.children).some(c => /^(P|UL|OL|H[1-6]|BLOCKQUOTE|DIV|SECTION)$/.test(c.tagName))) continue;
+      const out = [];
+      let run = null;
+      for (const n of Array.from(p.childNodes)) {
+        if (n.nodeType === 1 && /^(P|UL|OL|H[1-6]|BLOCKQUOTE|DIV|SECTION)$/.test(n.tagName)) { run = null; out.push(n); }
+        else if (n.nodeType === 3 && !n.nodeValue.trim() && !run) continue;
+        else { if (!run) { run = document.createElement('p'); out.push(run); } run.append(n); }
+      }
+      p.replaceWith(...out);
+    }
+  }
+  function inColumns() { return !!closestAtCaret('.pk-cols'); }
 
   function currentQuote() {
     const sel = selectionInContent();
@@ -444,6 +474,7 @@
   $('quote-btn').addEventListener('click', () => {
     els.content.focus();
     if (inFigure()) return;
+    if (currentBox() || inColumns()) return toast('La citation n’est pas possible dans un encadré ni à côté d’une image.');
     const q = currentQuote();
     if (q) {
       // Sortir de la citation : ses paragraphes redeviennent du texte normal
@@ -460,7 +491,7 @@
       let b = currentBlock();
       if (b && b.tagName === 'LI') document.execCommand(b.parentNode.tagName === 'OL' ? 'insertOrderedList' : 'insertUnorderedList', false, null);
       ensureParagraph();
-      const blocks = selectedTopBlocks().filter(n => !(n.nodeType === 1 && /^(FIGURE|HR|BLOCKQUOTE|UL|OL)$/.test(n.tagName)) && !(n.classList && n.classList.contains('pk-raw')));
+      const blocks = selectedTopBlocks().filter(n => !(n.nodeType === 1 && /^(FIGURE|HR|BLOCKQUOTE|UL|OL|SECTION)$/.test(n.tagName)) && !(n.nodeType === 1 && n.isContentEditable === false));
       if (!blocks.length) return;
       const quote = document.createElement('blockquote');
       blocks[0].before(quote);
@@ -498,9 +529,66 @@
     markChanged();
   });
 
+  /* ---------- Encadré coloré (bloc « Bannière » de WordPress) ---------- */
+
+  $('box-btn').addEventListener('click', () => {
+    els.content.focus();
+    if (inFigure()) return;
+    if (inColumns()) return toast('L’encadré n’est pas possible à côté d’une image.');
+    if (currentQuote()) return toast('L’encadré n’est pas possible dans une citation.');
+    const box = currentBox();
+    if (box) {
+      // Sortir de l'encadré : son contenu redevient du texte normal
+      const kids = Array.from(box.childNodes);
+      box.replaceWith(...kids);
+      const last = kids.filter(n => n.nodeType === 1).pop();
+      if (last) placeCaret(last, true);
+    } else {
+      ensureParagraph();
+      const blocks = selectedTopBlocks().filter(n => n.nodeType !== 1 || (/^(P|H[2-6]|UL|OL|DIV)$/.test(n.tagName) && n.isContentEditable !== false && !n.className));
+      if (!blocks.length) {
+        // curseur sur une image, une vidéo… : encadré vide juste après
+        const p = el('p', {}, el('br'));
+        insertBlock(el('section', { className: 'pk-box' }, p));
+        placeCaret(p, false);
+      } else {
+        const sec = el('section', { className: 'pk-box' });
+        blocks[0].before(sec);
+        for (const n of blocks) {
+          if (n.nodeType === 1 && n.tagName !== 'DIV') sec.append(n);
+          else { const p = el('p'); p.append(...(n.nodeType === 1 ? n.childNodes : [n])); if (n.nodeType === 1) n.remove(); sec.append(p); }
+        }
+        if (!sec.nextSibling) sec.after(el('p', {}, el('br')));
+        placeCaret(sec.lastElementChild || sec, true);
+      }
+    }
+    refreshToolbar();
+    markChanged();
+  });
+
+  // Entrée sur une ligne vide à la fin d'un encadré : on en sort
+  els.content.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    const box = currentBox();
+    const b = currentBlock();
+    if (!box || !b || b.parentNode !== box || b.textContent.trim() || b.querySelector('img')) return;
+    e.preventDefault();
+    const p = el('p', {}, el('br'));
+    const after = [];
+    for (let n = b.nextSibling; n; n = n.nextSibling) after.push(n);
+    b.remove();
+    box.after(p);
+    if (after.length && after.some(n => n.textContent.trim())) { const b2 = el('section', { className: 'pk-box' }); b2.append(...after); p.after(b2); }
+    if (!box.textContent.trim()) box.remove();
+    placeCaret(p, false);
+    refreshToolbar();
+    markChanged();
+  });
+
   $('sep-btn').addEventListener('click', () => {
     els.content.focus();
     if (inFigure()) return;
+    if (currentBox() || inColumns()) return toast('Le séparateur n’est pas possible ici.');
     document.execCommand('insertHorizontalRule', false, null);
     markChanged();
   });
@@ -516,6 +604,7 @@
       els.content.focus();
       if (inFigure() && btn.dataset.cmd.startsWith('insert')) return;
       document.execCommand(btn.dataset.cmd, false, null);
+      fixNesting();
       refreshToolbar();
       markChanged();
     });
@@ -856,6 +945,59 @@
     }
   }
 
+  /* ---------- Image à côté du texte (deux colonnes) ---------- */
+
+  function columnsFigure(media) {
+    const fig = buildFigure(media);
+    fig.querySelectorAll('.remove-img').forEach(n => n.remove()); // on retire le bloc entier
+    return fig;
+  }
+
+  function buildColumns({ image, imageRight, blocks }, placeholder) {
+    const wrap = el('div', { className: 'pk-cols' + (imageRight ? ' pk-image-right' : ''), contentEditable: 'false' });
+    const imgCol = el('div', { className: 'pk-col-image' }, placeholder || columnsFigure(image));
+    const text = el('div', { className: 'pk-col-text', contentEditable: 'true' });
+    text.innerHTML = G.toEditorHtml(blocks || []) || '<p><br></p>';
+    const actions = el('div', { className: 'cols-actions' },
+      el('button', { type: 'button', className: 'swap-cols', text: '⇆ Mettre l’image ' + (imageRight ? 'à gauche' : 'à droite') }),
+      el('button', { type: 'button', className: 'remove-cols ghost', text: 'Retirer l’image (garder le texte)' }));
+    wrap.append(imgCol, text, actions);
+    return wrap;
+  }
+
+  $('cols-btn').addEventListener('click', () => {
+    if (!state.session || !state.session.user.canUpload) return toast("Votre compte ne permet pas d'envoyer des images.");
+    $('cols-input').value = '';
+    $('cols-input').click();
+  });
+  $('cols-input').addEventListener('change', async () => {
+    const file = ($('cols-input').files || [])[0];
+    if (!file) return;
+    const blobUrl = isHeic(file) ? null : URL.createObjectURL(file);
+    const ph = uploadingFigure(isHeic(file) ? 'Conversion de la photo HEIC…' : 'Envoi de l’image dans la médiathèque du site…', blobUrl);
+    const block = insertBlock(buildColumns({ blocks: [] }, ph));
+    const textP = block.querySelector('.pk-col-text p');
+    if (textP) { block.querySelector('.pk-col-text').focus(); placeCaret(textP, false); }
+    state.uploads++;
+    updateStatus();
+    try {
+      const img = await prepareImage(file);
+      const progress = ph.querySelector('.progress');
+      if (progress) progress.textContent = 'Envoi de l’image dans la médiathèque du site…';
+      const media = await uploadOrQueue(img);
+      ph.replaceWith(columnsFigure(media));
+      toast(media.pending ? "Pas de connexion : l'image est gardée sur l'ordinateur et partira avec l'article." : 'Image ajoutée. Écrivez le texte à côté.');
+      markChanged();
+    } catch (err) {
+      ph.replaceWith(el('p', { className: 'cols-missing', text: 'Image non envoyée' }));
+      toast('Image non envoyée : ' + err.message, 7000);
+    } finally {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      state.uploads--;
+      updateStatus();
+    }
+  });
+
   /* ---------- Vidéo YouTube ---------- */
 
   function buildEmbed(url, caption) {
@@ -993,6 +1135,27 @@
       $('gallery-input').click();
       return;
     }
+    const swap = e.target.closest('.swap-cols');
+    if (swap) {
+      e.preventDefault();
+      const c = swap.closest('.pk-cols');
+      const right = c.classList.toggle('pk-image-right');
+      swap.textContent = '⇆ Mettre l’image ' + (right ? 'à gauche' : 'à droite');
+      markChanged();
+      return;
+    }
+    const rmCols = e.target.closest('.remove-cols');
+    if (rmCols) {
+      e.preventDefault();
+      const c = rmCols.closest('.pk-cols');
+      const text = c.querySelector('.pk-col-text');
+      // le texte est gardé dans l'article, seule l'image s'en va
+      const kids = text ? Array.from(text.childNodes).filter(n => n.textContent.trim()) : [];
+      c.replaceWith(...kids);
+      markChanged();
+      toast("Image retirée (elle reste dans la médiathèque du site) ; le texte est gardé.");
+      return;
+    }
     const rmBlock = e.target.closest('.remove-block, .remove-gallery');
     if (rmBlock) {
       e.preventDefault();
@@ -1113,6 +1276,7 @@
   }
 
   els.title.addEventListener('input', markChanged);
+  els.content.addEventListener('input', fixNesting);
   els.content.addEventListener('input', markChanged);
   els.ready.addEventListener('change', () => { state.forReview = els.ready.checked; markChanged(); });
 
@@ -1227,7 +1391,7 @@
 
   function buildGutenberg() {
     const clone = els.content.cloneNode(true);
-    clone.querySelectorAll('.remove-img, .feature-img, .alt-input, .pending-badge, .block-btn, .gallery-actions, figure.uploading').forEach(n => n.remove());
+    clone.querySelectorAll('.remove-img, .feature-img, .alt-input, .pending-badge, .block-btn, .gallery-actions, .cols-actions, .cols-missing, figure.uploading').forEach(n => n.remove());
     return G.toGutenberg(G.parseBlocks(clone));
   }
 

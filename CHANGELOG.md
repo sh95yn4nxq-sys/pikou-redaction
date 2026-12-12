@@ -6,6 +6,22 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 
 ## [Non publié]
 
+## [0.3.2] – 2026-12-12
+
+### Ajouté
+- **▣ Encadré** : met une ou plusieurs lignes dans un encadré orange, comme les « Quel est ton côté Pikoù Panez ? »
+  et « Contact et infos » du site (28 articles sur 40). Sur le site, c'est un bloc *Bannière* (`core/cover`) avec
+  la couleur 1 de la palette du thème en fond et les liens en blanc (couleur 8). Titres, paragraphes et listes y sont
+  possibles ; deux fois Entrée à la fin pour en sortir.
+- **◧ Image + texte** : une photo avec du texte à côté (bloc *Colonnes* à deux colonnes, comme dans 27 articles sur 40).
+  L'image peut passer à droite ou à gauche ; la retirer garde le texte.
+- Ces deux blocs se rouvrent **modifiables** depuis « Mes brouillons » quand ils ont été faits dans l'application.
+  Ceux faits dans WordPress avec d'autres réglages restent gardés tels quels, comme avant.
+
+### Modifié
+- Les mises à jour ne sont plus cherchées que sur **GitHub** (GitLab n'est plus interrogé).
+- `scripts/publish-github.sh` : `PIKOU_PRERELEASE=1` publie en *Pre-release* (non proposée par la mise à jour automatique).
+
 ## [0.3.1] – 2026-12-12
 
 ### Modifié
@@ -122,7 +138,8 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 - Envoi en brouillon uniquement, mise à jour du même brouillon, refus d'écraser un article publié entre-temps.
 - Sauvegarde locale du texte en cours.
 
-[Non publié]: https://github.com/stephgauthier56/pikou-redaction/compare/v0.3.1...main
+[Non publié]: https://github.com/stephgauthier56/pikou-redaction/compare/v0.3.2...main
+[0.3.2]: https://github.com/stephgauthier56/pikou-redaction/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/stephgauthier56/pikou-redaction/compare/v0.3.0...v0.3.1
 [0.3.0]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.4...v0.3.0
 [0.2.4]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.3...v0.2.4

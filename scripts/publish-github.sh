@@ -12,6 +12,8 @@
 # SHA256SUMS.txt est recalculé ici (indispensable : sans lui, pas d'installation automatique).
 # Les notes viennent de la section « ## [<version>] » de CHANGELOG.md.
 # Le tag v<version> est créé sur la branche main de GitHub (qui doit déjà contenir le code de la version).
+# PIKOU_PRERELEASE=1 publie en « Pre-release » : visible sur GitHub, mais l'application ne la propose pas
+# en mise à jour automatique (elle ignore les pré-versions) ; il faut la télécharger à la main.
 set -eu
 
 VERSION="${1:?Indiquez la version, par exemple 0.3.1}"
@@ -60,6 +62,6 @@ EOF
 
 # shellcheck disable=SC2086
 gh release create "v$VERSION" --repo "$REPO" --target main \
-  --title "Pikou Rédaction $VERSION" --notes-file "$NOTES" \
+  --title "Pikou Rédaction $VERSION" --notes-file "$NOTES" ${PIKOU_PRERELEASE:+--prerelease} \
   $FILES SHA256SUMS.txt
 echo "Release publiée : https://github.com/$REPO/releases/tag/v$VERSION"
