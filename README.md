@@ -1,4 +1,4 @@
-# Pikou Rédaction (version 0.3.0)
+# Pikou Rédaction (version 0.3.1)
 
 Petite application de bureau pour que les autrices de **pikoupanez.info** écrivent leurs articles
 sans passer par l'interface de WordPress. L'article arrive **en brouillon** sur le site ; l'équipe le relit
@@ -31,7 +31,8 @@ et le publie depuis WordPress. L'application ne peut pas publier.
 - **Hors connexion** : l'éditeur s'ouvre sans réseau (avec « Se souvenir de moi »), les images attendent dans
   le dossier de l'application (`images-en-attente`), et l'envoi demandé part au retour du réseau.
 - **Mises à jour** : menu *Rechercher les mises à jour…* et vérification discrète au démarrage (une fois par jour).
-  La nouvelle version est téléchargée depuis les Releases GitLab, son empreinte SHA-256 vérifiée, puis installée.
+  La nouvelle version est téléchargée depuis les Releases GitHub, son empreinte SHA-256 vérifiée, puis installée.
+  (La 0.3.1 regarde aussi GitLab, l'ancien dépôt, le temps de la transition ; les versions suivantes, GitHub seulement.)
 - **Sauvegarde locale** : le texte est gardé sur l'ordinateur au fil de la frappe et retrouvé au prochain lancement.
 - **Lien « Voir le brouillon dans WordPress »** pour ouvrir l'article dans l'éditeur du site.
 
@@ -80,12 +81,12 @@ l'en-tête `Authorization` ou une extension de sécurité.
 
 La notice illustrée pour les autrices est dans `Pikou-Redaction-notice.pdf`.
 
-**Windows** : lancer `Pikou-Redaction-0.3.0-Windows-x64-installation.exe` (si SmartScreen s'affiche : *Informations complémentaires › Exécuter quand même*). Une version sans installation est aussi fournie (`…-Windows-x64-portable.zip`, lancer `pikou-redaction.exe`).
+**Windows** : lancer `Pikou-Redaction-0.3.1-Windows-x64-installation.exe` (si SmartScreen s'affiche : *Informations complémentaires › Exécuter quand même*). Une version sans installation est aussi fournie (`…-Windows-x64-portable.zip`, lancer `pikou-redaction.exe`).
 
 **Mac (Intel ou Apple Silicon)** :
 
-1. Ouvrir `Pikou-Redaction-0.3.0-mac.dmg` et glisser **Pikou Rédaction** sur le raccourci *Applications*
-   (ou décompresser `Pikou-Redaction-0.3.0-mac-universel.zip`).
+1. Ouvrir `Pikou-Redaction-0.3.1-mac.dmg` et glisser **Pikou Rédaction** sur le raccourci *Applications*
+   (ou décompresser `Pikou-Redaction-0.3.1-mac-universel.zip`).
 2. Premier lancement : l'app n'est pas encore signée par un compte développeur Apple, macOS la bloque.
    Ouvrir **Réglages Système > Confidentialité et sécurité**, en bas : **Ouvrir quand même** à côté de « Pikou Rédaction ».
    (Autre possibilité dans le Terminal : `xattr -dr com.apple.quarantine "/Applications/Pikou Rédaction.app"`.)
@@ -141,7 +142,7 @@ Installateur Windows (installation par utilisateur, sans droits administrateur, 
 désinstallation depuis les Paramètres) : avec NSIS (`makensis`),
 
 ```bash
-makensis -DVERSION=0.3.0 -DSRC=<dossier dist/…-win32-x64> -DOUT=Pikou-Redaction-installation.exe \
+makensis -DVERSION=0.3.1 -DSRC=<dossier dist/…-win32-x64> -DOUT=Pikou-Redaction-installation.exe \
          -DICON=build/icon.ico scripts/installer-windows.nsi
 ```
 
@@ -153,10 +154,16 @@ Signature :
 ### Publier une nouvelle version
 
 1. Mettre à jour `version` dans `package.json` et ajouter la section correspondante dans `CHANGELOG.md`.
-2. Construire Mac universel et Windows (voir plus haut), puis créer et pousser le tag `v<version>`.
-3. `GITLAB_TOKEN=… npm run publish:gitlab -- <version> <dossier des fichiers>` : envoie les fichiers,
-   le fichier `SHA256SUMS.txt` et crée la Release. Les applications déjà installées la proposeront
-   d'elles-mêmes. **Sans `SHA256SUMS.txt`, aucune installation automatique n'est proposée.**
+2. Construire Mac universel et Windows (voir plus haut), plus le .dmg sur un Mac (`scripts/make-dmg.sh`).
+3. **GitHub** (sur un Mac où `gh` est connecté) : `sh scripts/publish-github.sh <version> <dossier des fichiers>` :
+   crée le tag et la Release, envoie les fichiers et `SHA256SUMS.txt`. Les applications installées (0.3.1 et suivantes)
+   la proposeront d'elles-mêmes. **Sans `SHA256SUMS.txt`, aucune installation automatique n'est proposée.**
+   Noms de fichiers attendus par les mises à jour : `…-mac-universel.zip` et `…-Windows-x64-installation.exe`.
+4. *(Seulement pour la 0.3.1, destinée aux copies en 0.3.0 qui ne regardent que GitLab)* :
+   `GITLAB_TOKEN=… npm run publish:gitlab -- <version> <dossier des fichiers>`.
+
+Liste des dépôts interrogés : `DEFAULT_SOURCES` dans `src/updater.js`. Pour les tests, `PIKOU_UPDATE_GITHUB_API`
+et/ou `PIKOU_UPDATE_GITLAB_API` remplacent les dépôts réels par un faux serveur.
 
 ### Organisation du code
 
@@ -164,7 +171,7 @@ Signature :
 src/main.js             fenêtre, menus en français, échanges avec l'interface, mot de passe chiffré
 src/preload.js          les seules fonctions accessibles à l'interface
 src/wp-client.js        dialogue avec l'API REST (connexion, catégories, médias, brouillons)
-src/updater.js          mises à jour depuis les Releases GitLab (vérification, téléchargement, installation)
+src/updater.js          mises à jour depuis les Releases GitHub (+ GitLab en 0.3.1) : vérification, téléchargement, installation
 src/pending-images.js   images gardées hors connexion en attendant l'envoi
 src/renderer/           interface (HTML/CSS/JS sans framework)
 src/renderer/gutenberg.js  conversion du contenu en blocs Gutenberg (testée)
@@ -172,7 +179,8 @@ test/                   tests et faux WordPress
 scripts/build.js        construction par plateforme
 scripts/universal.js    fusion Intel + Apple Silicon
 scripts/installer-windows.nsi  installateur Windows
-scripts/publish-gitlab.js      publication d'une version sur GitLab
+scripts/publish-github.sh      publication d'une version sur GitHub (avec gh)
+scripts/publish-gitlab.js      publication d'une version sur GitLab (ancien dépôt)
 ```
 
 Choix d'Electron plutôt que Tauri : une seule base de code pour Mac Apple Silicon, Mac Intel et Windows,

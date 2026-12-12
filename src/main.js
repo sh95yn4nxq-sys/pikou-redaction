@@ -419,7 +419,7 @@ app.whenReady().then(() => {
   buildMenu();
   createWindow();
   // Vérification discrète, une fois par jour, quelques secondes après le lancement
-  if (app.isPackaged || process.env.PIKOU_UPDATE_API) setTimeout(() => checkUpdates({ interactive: false }), 8000);
+  if (app.isPackaged || updater.TEST_MODE) setTimeout(() => checkUpdates({ interactive: false }), 8000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
