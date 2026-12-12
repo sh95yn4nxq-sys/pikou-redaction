@@ -6,6 +6,21 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 
 ## [Non publié]
 
+## [0.3.1] – 2026-12-12
+
+### Modifié
+- **Mises à jour depuis GitHub** : l'application cherche maintenant les nouvelles versions sur GitHub
+  (https://github.com/stephgauthier56/pikou-redaction/releases). Version de transition : la 0.3.1 interroge
+  **GitHub et GitLab** et garde la plus récente (GitHub en priorité à version égale ; un dépôt injoignable est ignoré).
+  **À partir de la 0.3.2, seul GitHub sera interrogé** (supprimer la ligne GitLab de `DEFAULT_SOURCES`
+  dans `src/updater.js`). La 0.3.1 est publiée sur les deux dépôts, car les copies en 0.3.0 ne regardent que GitLab.
+- Si l'API de GitHub refuse la demande (limite de 60 demandes par heure partagée par tout un réseau),
+  l'application passe par la page « dernière version » du dépôt : la mise à jour reste trouvée et vérifiée.
+
+### Ajouté
+- Script `scripts/publish-github.sh` : publie une version sur GitHub avec `gh` (fichiers, `SHA256SUMS.txt`,
+  notes tirées de ce journal).
+
 ## [0.3.0] – 2026-12-08
 
 ### Ajouté
@@ -107,7 +122,8 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 - Envoi en brouillon uniquement, mise à jour du même brouillon, refus d'écraser un article publié entre-temps.
 - Sauvegarde locale du texte en cours.
 
-[Non publié]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.3.0...main
+[Non publié]: https://github.com/stephgauthier56/pikou-redaction/compare/v0.3.1...main
+[0.3.1]: https://github.com/stephgauthier56/pikou-redaction/compare/v0.3.0...v0.3.1
 [0.3.0]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.4...v0.3.0
 [0.2.4]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.3...v0.2.4
 [0.2.3]: https://gitlab.com/stephgauthier56390/pikou-redaction/-/compare/v0.2.2...v0.2.3

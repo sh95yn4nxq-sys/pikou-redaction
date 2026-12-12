@@ -1,8 +1,9 @@
 'use strict';
 /*
- * Mises à jour depuis les « Releases » du dépôt GitLab public.
+ * Mises à jour depuis les « Releases » publiées sur GitHub (et GitLab pendant la transition).
  *
- * 1. Lit la dernière version publiée (API GitLab, sans jeton).
+ * 1. Lit la dernière version publiée sur chaque dépôt de la liste SOURCES (API publiques, sans jeton)
+ *    et garde la plus récente. À version égale, le premier dépôt de la liste (GitHub) l'emporte.
  * 2. Si elle est plus récente, propose de la télécharger.
  * 3. Télécharge le fichier de la plateforme et vérifie son empreinte SHA-256
  *    (fichier SHA256SUMS.txt publié avec chaque version). Sans empreinte : pas d'installation automatique.
@@ -18,8 +19,26 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 
-const PROJECT_API = process.env.PIKOU_UPDATE_API || 'https://gitlab.com/api/v4/projects/89604167';
-const RELEASES_PAGE = process.env.PIKOU_UPDATE_PAGE || 'https://gitlab.com/stephgauthier56390/pikou-redaction/-/releases';
+/*
+ * Dépôts interrogés, par ordre de préférence.
+ * 0.3.1 : GitHub + GitLab (transition). À partir de 0.3.2 : supprimer la ligne GitLab.
+ */
+const DEFAULT_SOURCES = [
+  { kind: 'github', api: 'https://api.github.com/repos/stephgauthier56/pikou-redaction', page: 'https://github.com/stephgauthier56/pikou-redaction/releases' },
+  { kind: 'gitlab', api: 'https://gitlab.com/api/v4/projects/89604167', page: 'https://gitlab.com/stephgauthier56390/pikou-redaction/-/releases' }
+];
+
+/* Tests : PIKOU_UPDATE_GITHUB_API / PIKOU_UPDATE_GITLAB_API remplacent les dépôts réels (seuls ceux-là sont interrogés). */
+function configuredSources(env = process.env) {
+  const overrides = [
+    env.PIKOU_UPDATE_GITHUB_API && { kind: 'github', api: env.PIKOU_UPDATE_GITHUB_API, page: env.PIKOU_UPDATE_GITHUB_API + '/releases' },
+    env.PIKOU_UPDATE_GITLAB_API && { kind: 'gitlab', api: env.PIKOU_UPDATE_GITLAB_API, page: env.PIKOU_UPDATE_GITLAB_API + '/releases' }
+  ].filter(Boolean);
+  return overrides.length ? overrides : DEFAULT_SOURCES;
+}
+const SOURCES = configuredSources();
+const TEST_MODE = SOURCES !== DEFAULT_SOURCES;
+const RELEASES_PAGE = SOURCES[0].page;
 const SUMS_NAME = 'SHA256SUMS.txt';
 
 /* ---------- Outils purs (testés) ---------- */
@@ -42,20 +61,43 @@ function assetFileName(link) {
   try { return decodeURIComponent(new URL(url).pathname.split('/').pop()); } catch { return ''; }
 }
 
-/** Choisit le fichier à télécharger pour la plateforme. */
-function pickAsset(release, platform) {
-  const links = (release.assets && release.assets.links) || [];
-  const patterns = {
-    darwin: /-mac-universel\.zip$/i,
-    win32: /-Windows-x64-installation\.exe$/i
-  };
-  const re = patterns[platform];
-  const find = (r) => links.find((l) => r.test(assetFileName(l)));
-  const asset = re ? find(re) : null;
-  const sums = links.find((l) => assetFileName(l) === SUMS_NAME);
+/** Release GitHub ou GitLab → { version, notes, pageUrl, assets: [{ name, url }], source }. */
+function normalizeRelease(r, source) {
+  if (!r || !parseVersion(r.tag_name)) return null;
+  if (source.kind === 'github') {
+    if (r.draft || r.prerelease) return null;
+    return {
+      version: r.tag_name.replace(/^v/, ''),
+      notes: r.body || '',
+      pageUrl: r.html_url || source.page,
+      assets: (r.assets || []).map((a) => ({ name: a.name, url: a.browser_download_url })).filter((a) => a.name && a.url),
+      source: source.kind
+    };
+  }
+  if (r.upcoming_release) return null;
   return {
-    asset: asset ? { name: assetFileName(asset), url: asset.direct_asset_url || asset.url } : null,
-    sums: sums ? { url: sums.direct_asset_url || sums.url } : null
+    version: r.tag_name.replace(/^v/, ''),
+    notes: r.description || '',
+    pageUrl: (r._links && r._links.self) || source.page,
+    assets: ((r.assets && r.assets.links) || []).map((l) => ({ name: assetFileName(l), url: l.direct_asset_url || l.url })).filter((a) => a.name && a.url),
+    source: source.kind
+  };
+}
+
+const PLATFORM_FILES = {
+  darwin: /-mac-universel\.zip$/i,
+  win32: /-Windows-x64-installation\.exe$/i
+};
+
+/** Choisit le fichier à télécharger pour la plateforme (release normalisée). */
+function pickAsset(release, platform) {
+  const assets = (release && release.assets) || [];
+  const re = PLATFORM_FILES[platform];
+  const asset = re ? assets.find((a) => re.test(a.name)) : null;
+  const sums = assets.find((a) => a.name === SUMS_NAME);
+  return {
+    asset: asset ? { name: asset.name, url: asset.url } : null,
+    sums: sums ? { url: sums.url } : null
   };
 }
 
@@ -86,33 +128,73 @@ function plainNotes(md, max = 1200) {
 
 /* ---------- Réseau ---------- */
 
-async function getJson(url, fetchImpl) {
-  const res = await fetchImpl(url, { headers: { Accept: 'application/json' }, redirect: 'follow' });
+async function getJson(url, fetchImpl, headers = {}) {
+  const res = await fetchImpl(url, { headers: { Accept: 'application/json', ...headers }, redirect: 'follow' });
   if (!res.ok) throw new Error('Le serveur de mises à jour a répondu ' + res.status + '.');
   return res.json();
 }
 
-/** Dernière version publiée (la plus haute, hors versions à venir). */
-async function fetchLatestRelease(fetchImpl = globalThis.fetch) {
-  const list = await getJson(PROJECT_API + '/releases?per_page=20', fetchImpl);
-  const releases = (Array.isArray(list) ? list : [])
-    .filter((r) => parseVersion(r.tag_name) && !r.upcoming_release);
-  releases.sort((a, b) => compareVersions(b.tag_name, a.tag_name));
-  return releases[0] || null;
+/**
+ * Secours GitHub quand l'API refuse (limite de 60 demandes par heure et par adresse Internet, partagée
+ * par tout un réseau) : la page « latest » redirige vers la dernière version, et les fichiers ont des noms connus.
+ */
+async function fetchGithubLatestFromPage(source, fetchImpl) {
+  const res = await fetchImpl(source.page + '/latest', { redirect: 'follow', headers: { 'User-Agent': 'Pikou-Redaction' } });
+  if (!res.ok) throw new Error('Le serveur de mises à jour a répondu ' + res.status + '.');
+  const m = /\/releases\/tag\/(v?\d+\.\d+\.\d+)\/?$/.exec(res.url || '');
+  if (!m) return [];
+  const tag = m[1], v = tag.replace(/^v/, '');
+  const file = (name) => ({ name, browser_download_url: source.page + '/download/' + tag + '/' + name });
+  return [normalizeRelease({
+    tag_name: tag, body: '', html_url: res.url,
+    assets: ['Pikou-Redaction-' + v + '-mac-universel.zip', 'Pikou-Redaction-' + v + '-Windows-x64-installation.exe', SUMS_NAME].map(file)
+  }, source)];
 }
 
-async function checkForUpdate({ currentVersion, platform = process.platform, fetchImpl = globalThis.fetch }) {
-  const release = await fetchLatestRelease(fetchImpl);
+/** Releases publiées d'un dépôt, normalisées. */
+async function fetchReleases(source, fetchImpl = globalThis.fetch) {
+  if (source.kind === 'github') {
+    let list;
+    try {
+      list = await getJson(source.api + '/releases?per_page=20', fetchImpl, { Accept: 'application/vnd.github+json', 'User-Agent': 'Pikou-Redaction' });
+    } catch (e) {
+      try { return await fetchGithubLatestFromPage(source, fetchImpl); } catch { throw e; }
+    }
+    return (Array.isArray(list) ? list : []).map((r) => normalizeRelease(r, source)).filter(Boolean);
+  }
+  const list = await getJson(source.api + '/releases?per_page=20', fetchImpl);
+  return (Array.isArray(list) ? list : []).map((r) => normalizeRelease(r, source)).filter(Boolean);
+}
+
+/**
+ * Dernière version publiée, tous dépôts confondus (la plus haute, hors brouillons et versions à venir).
+ * À version égale : celle qui s'installe sur cette plateforme, puis le premier dépôt de la liste.
+ * Un dépôt injoignable est ignoré ; erreur seulement si aucun ne répond.
+ */
+async function fetchLatestRelease(fetchImpl = globalThis.fetch, { sources = SOURCES, platform = process.platform } = {}) {
+  const results = await Promise.allSettled(sources.map((s) => fetchReleases(s, fetchImpl)));
+  const ok = results.filter((r) => r.status === 'fulfilled');
+  if (!ok.length) throw results[0].reason;
+  const installable = (r) => { const p = pickAsset(r, platform); return p.asset && p.sums ? 1 : 0; };
+  const all = [];
+  results.forEach((r, i) => { if (r.status === 'fulfilled') r.value.forEach((rel) => all.push({ rel, rank: i })); });
+  all.sort((a, b) => compareVersions(b.rel.version, a.rel.version) || installable(b.rel) - installable(a.rel) || a.rank - b.rank);
+  return all.length ? all[0].rel : null;
+}
+
+async function checkForUpdate({ currentVersion, platform = process.platform, fetchImpl = globalThis.fetch, sources = SOURCES }) {
+  const release = await fetchLatestRelease(fetchImpl, { sources, platform });
   if (!release) return { available: false, currentVersion };
-  const version = release.tag_name.replace(/^v/, '');
+  const { version } = release;
   const available = compareVersions(version, currentVersion) > 0;
   const { asset, sums } = pickAsset(release, platform);
   return {
     available,
     currentVersion,
     version,
-    notes: plainNotes(release.description),
-    pageUrl: (release._links && release._links.self) || RELEASES_PAGE,
+    source: release.source,
+    notes: plainNotes(release.notes),
+    pageUrl: release.pageUrl || RELEASES_PAGE,
     asset,
     sums,
     canInstall: !!(asset && sums && (platform === 'darwin' || platform === 'win32'))
@@ -225,8 +307,8 @@ function prepareWindowsInstall(installerPath, { execPath = process.execPath, loc
 }
 
 module.exports = {
-  PROJECT_API, RELEASES_PAGE, SUMS_NAME,
-  parseVersion, compareVersions, pickAsset, parseSums, plainNotes, assetFileName,
-  fetchLatestRelease, checkForUpdate, download, downloadUpdate,
+  DEFAULT_SOURCES, SOURCES, TEST_MODE, RELEASES_PAGE, SUMS_NAME, configuredSources,
+  parseVersion, compareVersions, normalizeRelease, pickAsset, parseSums, plainNotes, assetFileName,
+  fetchReleases, fetchLatestRelease, checkForUpdate, download, downloadUpdate,
   currentMacBundle, prepareMacInstall, prepareWindowsInstall
 };

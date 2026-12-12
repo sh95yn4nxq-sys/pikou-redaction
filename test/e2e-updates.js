@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Test de bout en bout du menu « Rechercher les mises à jour… » contre un faux GitLab.
+ * Test de bout en bout du menu « Rechercher les mises à jour… » contre un faux GitHub (format de l'API GitHub).
  * Les boîtes de dialogue sont simulées (impossible de cliquer sur une boîte native).
  *   xvfb-run node test/e2e-updates.js
  */
@@ -15,14 +15,14 @@ const { _electron: electron } = require('playwright');
   let latest = 'v0.0.1';
   const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify([{ tag_name: latest, description: '**Nouveau** : des choses', assets: { links: [] }, _links: { self: 'https://example.invalid/releases/' + latest } }]));
+    res.end(JSON.stringify([{ tag_name: latest, body: '**Nouveau** : des choses', draft: false, prerelease: false, assets: [], html_url: 'https://example.invalid/releases/' + latest }]));
   });
   await new Promise((r) => server.listen(0, r));
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pikou-upd-e2e-'));
   const app = await electron.launch({
     executablePath: require('electron'),
     args: [path.join(__dirname, '..'), '--user-data-dir=' + userData, '--no-sandbox'],
-    env: { ...process.env, PIKOU_UPDATE_API: 'http://localhost:' + server.address().port }
+    env: { ...process.env, PIKOU_UPDATE_GITHUB_API: 'http://localhost:' + server.address().port }
   });
   await app.firstWindow();
 
