@@ -6,6 +6,16 @@ et les numéros de version suivent le [versionnage sémantique](https://semver.o
 
 ## [Non publié]
 
+### Ajouté
+- **▣ Encadré** : met une ou plusieurs lignes dans un encadré orange, comme les « Quel est ton côté Pikoù Panez ? »
+  et « Contact et infos » du site (28 articles sur 40). Sur le site, c'est un bloc *Bannière* (`core/cover`) avec
+  la couleur 1 de la palette du thème en fond et les liens en blanc (couleur 8). Titres, paragraphes et listes y sont
+  possibles ; deux fois Entrée à la fin pour en sortir.
+- **◧ Image + texte** : une photo avec du texte à côté (bloc *Colonnes* à deux colonnes, comme dans 27 articles sur 40).
+  L'image peut passer à droite ou à gauche ; la retirer garde le texte.
+- Ces deux blocs se rouvrent **modifiables** depuis « Mes brouillons » quand ils ont été faits dans l'application.
+  Ceux faits dans WordPress avec d'autres réglages restent gardés tels quels, comme avant.
+
 ## [0.3.1] – 2026-12-12
 
 ### Modifié

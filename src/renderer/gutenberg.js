@@ -157,6 +157,26 @@
         if (DROP_TAGS.has(tag)) continue;
         const cls = (n.getAttribute && n.getAttribute('class')) || '';
 
+        if (tag === 'SECTION' && /(?:^|\s)pk-box(?:\s|$)/.test(cls)) {
+          flushParagraph();
+          const inner = textBlocksFrom(n);
+          if (inner.length) blocks.push({ type: 'cover', blocks: inner });
+          continue;
+        }
+        if (/(?:^|\s)pk-cols(?:\s|$)/.test(cls)) {
+          flushParagraph();
+          const fig = n.querySelector('.pk-col-image figure:not(.uploading)');
+          const im = fig ? imageFrom(fig) : null;
+          const textEl = n.querySelector('.pk-col-text');
+          const inner = textEl ? textBlocksFrom(textEl) : [];
+          if (allowImages && im && im.url) {
+            const image = { id: im.id, url: im.url, alt: im.alt, caption: im.caption, ...(im.pending ? { pending: im.pending } : {}) };
+            blocks.push({ type: 'columns', image, imageRight: /(?:^|\s)pk-image-right(?:\s|$)/.test(cls), blocks: inner });
+          } else {
+            blocks.push(...inner); // sans image : il ne reste que le texte
+          }
+          continue;
+        }
         if (/(?:^|\s)pk-raw(?:\s|$)/.test(cls)) {
           flushParagraph();
           const raw = n.getAttribute('data-raw');
@@ -260,6 +280,17 @@
     return { type: 'quote', paragraphs, cite };
   }
 
+  /* Texte d'un encadré ou d'une colonne : paragraphes, titres et listes seulement. */
+  function textBlocksFrom(el) {
+    const out = [];
+    for (const b of parseBlocks(el, { allowImages: false })) {
+      if (b.type === 'paragraph' || b.type === 'heading' || b.type === 'list') out.push(b);
+      else if (b.type === 'quote') out.push(...b.paragraphs.map(html => ({ type: 'paragraph', html })));
+      else if (b.type === 'cover') out.push(...b.blocks);
+    }
+    return out;
+  }
+
   function hasBlockChild(el) {
     for (const c of Array.from(el.children)) if (BLOCK_TAGS.has(c.tagName.toUpperCase())) return true;
     return false;
@@ -277,6 +308,14 @@
     const cap = b.caption ? '<figcaption class="wp-element-caption">' + b.caption + '</figcaption>' : '';
     return '<!-- wp:image ' + JSON.stringify(ordered) + ' -->\n<figure class="wp-block-image size-large"><img src="' + escapeAttr(b.url) + '" alt="' + escapeAttr(b.alt) + '"' + cls + '/>' + cap + '</figure>\n<!-- /wp:image -->';
   }
+
+  /* Couleur des encadrés du site (palette du thème) : fond orange, liens en blanc. */
+  const COVER_ATTRS = {
+    overlayColor: 'palette-color-1',
+    isUserOverlayColor: true,
+    style: { elements: { link: { color: { text: 'var:preset|color|palette-color-8' } } } },
+    layout: { type: 'constrained' }
+  };
 
   function blockToGutenberg(b) {
     switch (b.type) {
@@ -310,6 +349,16 @@
         const inner = b.images.map(im => imageToGutenberg({ ...im, caption: '' })).join('\n\n');
         return '<!-- wp:gallery {"linkTo":"none"} -->\n<figure class="wp-block-gallery has-nested-images columns-default is-cropped">' + inner + '</figure>\n<!-- /wp:gallery -->';
       }
+      case 'cover': {
+        const inner = b.blocks.map(blockToGutenberg).filter(Boolean).join('\n\n');
+        return '<!-- wp:cover ' + JSON.stringify(COVER_ATTRS) + ' -->\n<div class="wp-block-cover has-link-color"><span aria-hidden="true" class="wp-block-cover__background has-' + COVER_ATTRS.overlayColor + '-background-color has-background-dim-100 has-background-dim"></span><div class="wp-block-cover__inner-container">' + inner + '</div></div>\n<!-- /wp:cover -->';
+      }
+      case 'columns': {
+        const col = (inner) => '<!-- wp:column -->\n<div class="wp-block-column">' + inner + '</div>\n<!-- /wp:column -->';
+        const img = col(imageToGutenberg(b.image));
+        const text = col(b.blocks.map(blockToGutenberg).filter(Boolean).join('\n\n'));
+        return '<!-- wp:columns -->\n<div class="wp-block-columns">' + (b.imageRight ? text + '\n\n' + img : img + '\n\n' + text) + '</div>\n<!-- /wp:columns -->';
+      }
       case 'raw':
         return b.raw;
       default:
@@ -329,6 +378,8 @@
       }
       if (b.type === 'quote') return '<blockquote>' + b.paragraphs.map(p => '<p>' + p + '</p>').join('') + (b.cite ? '<cite>' + b.cite + '</cite>' : '') + '</blockquote>';
       if (b.type === 'separator') return '<hr>';
+      if (b.type === 'cover') return '<section class="pk-box">' + toEditorHtml(b.blocks) + '</section>';
+      if (b.type === 'columns') return toEditorHtml(b.blocks); // collage : le texte seulement
       return '';
     }).join('');
   }
@@ -439,6 +490,21 @@
         const cap = root.querySelector && root.querySelector('figcaption');
         return { type: 'embed', url: attrs.url, caption: cap ? tidy(inlineHtml(Array.from(cap.childNodes))) : '' };
       }
+      case 'core/cover': {
+        const blocks = innerBlocksFrom(inner, parseHtml);
+        return blocks && blocks.length ? { type: 'cover', blocks } : null;
+      }
+      case 'core/columns': {
+        const cols = splitTopLevel(inner).filter(p => p.freeform === undefined);
+        if (cols.length !== 2 || cols.some(c => c.name !== 'core/column' || !c.attrs)) return null;
+        const parts = cols.map(c => splitTopLevel(c.inner).filter(p => p.freeform === undefined));
+        const imgIdx = parts.findIndex(p => p.length === 1 && p[0].name === 'core/image');
+        if (imgIdx < 0) return null;
+        const im = blockFromParsed('core/image', parts[imgIdx][0].attrs || {}, parts[imgIdx][0].inner, parseHtml);
+        const text = innerBlocksFrom(cols[1 - imgIdx].inner, parseHtml);
+        if (!im || im.type !== 'image' || !text) return null;
+        return { type: 'columns', image: { id: im.id, url: im.url, alt: im.alt, caption: im.caption }, imageRight: imgIdx === 1, blocks: text };
+      }
       case 'core/gallery': {
         const images = Array.from(root.querySelectorAll('figure.wp-block-image')).map(imageFrom).filter(Boolean)
           .map(im => ({ id: im.id, url: im.url, alt: im.alt }));
@@ -447,6 +513,19 @@
       default:
         return null;
     }
+  }
+
+  /** Blocs de texte (paragraphe, titre, liste) contenus dans un encadré ou une colonne, ou null. */
+  function innerBlocksFrom(inner, parseHtml) {
+    const out = [];
+    for (const part of splitTopLevel(inner)) {
+      if (part.freeform !== undefined) continue; // balises de l'encadré / de la colonne
+      if (!part.attrs || !['core/paragraph', 'core/heading', 'core/list'].includes(part.name)) return null;
+      const b = blockFromParsed(part.name, part.attrs, part.inner, parseHtml);
+      if (!b) return null;
+      if (!b.empty) out.push(b);
+    }
+    return out;
   }
 
   /**

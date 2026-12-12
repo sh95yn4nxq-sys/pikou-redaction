@@ -20,6 +20,8 @@ et le publie depuis WordPress. L'application ne peut pas publier.
 - **Image mise en avant** : choisie depuis l'ordinateur (carte « Image mise en avant ») ou avec le bouton « ★ À la une »
   d'une image déjà dans l'article. Elle est envoyée dans la médiathèque et rattachée au brouillon.
 - **Citation, séparateur, vidéo YouTube, galerie de photos** ; **texte alternatif** des images ;
+  **encadré coloré** (bloc *Bannière* orange du site) et **image à côté du texte** (bloc *Colonnes*), modifiables
+  aussi quand on rouvre un brouillon ;
   photos d'iPhone **HEIC** converties en JPEG avant l'envoi.
 - **Envoi en brouillon** : crée l'article en brouillon, puis le met à jour aux envois suivants. Si l'article a été publié
   ou programmé entre-temps, l'application refuse de l'écraser.
@@ -111,7 +113,8 @@ identifiant `autrice`, mot de passe `abcd efgh ijkl mnop qrst uvwx` (ou `contrib
 pour tester un compte sans droit d'envoi d'images). Aucun appel n'est fait au vrai site.
 
 Tests de bout en bout (pilotent l'app et vérifient l'article reçu) : `node test/e2e.js chemin/photo.jpg` et
-`node test/e2e-redaction.js photo.jpg image.png photo.heic` (nouveautés 0.3.0, hors connexion compris).
+`node test/e2e-redaction.js photo.jpg image.png photo.heic` (nouveautés 0.3.0, hors connexion compris),
+`node test/e2e-blocs.js photo.jpg` (encadré et image à côté du texte).
 Nécessitent Playwright ; sous Linux sans écran, préfixer par `xvfb-run`.
 
 Validation du balisage par le moteur de blocs de WordPress (dépendances à part, dans un dossier séparé) :
